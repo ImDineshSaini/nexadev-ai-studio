@@ -1,0 +1,298 @@
+{
+  "name": "nexadev-ai-studio",
+  "displayName": "NexaDev AI Studio",
+  "description": "AI-Powered Developer Intelligence Platform for Jira, Confluence, GitLab & More",
+  "version": "0.1.0",
+  "publisher": "nexadev-ai-studio",
+  "author": {
+    "name": "NexaDev AI Studio Team",
+    "email": "support@nexadev-ai-studio.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nexadev-ai-studio/nexadev-ai-studio"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.98.0"
+  },
+  "categories": [
+    "Chat",
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "copilot",
+    "jira",
+    "confluence",
+    "gitlab",
+    "innersource",
+    "developer-tools",
+    "intelligence"
+  ],
+  "activationEvents": [
+    "*"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "nexadev-ai-studio.setup",
+        "title": "Configure NexaDev AI Studio",
+        "category": "NexaDev AI Studio"
+      },
+      {
+        "command": "nexadev-ai-studio.settings.panel",
+        "title": "Open Settings Panel",
+        "category": "NexaDev AI Studio"
+      },
+      {
+        "command": "nexadev-ai-studio.setup.wizard",
+        "title": "Setup Wizard",
+        "category": "NexaDev AI Studio"
+      },
+      {
+        "command": "nexadev-ai-studio.test.connections",
+        "title": "Test Connections",
+        "category": "NexaDev AI Studio"
+      },
+      {
+        "command": "nexadev-ai-studio.open.settings",
+        "title": "Open VS Code Settings",
+        "category": "NexaDev AI Studio"
+      }
+    ],
+    "configuration": {
+      "title": "NexaDev AI Studio",
+      "properties": {
+        "nexadev-ai-studio.jira.url": {
+          "type": "string",
+          "default": "",
+          "description": "Jira instance URL (e.g., https://company.atlassian.net)",
+          "pattern": "^https?://.*",
+          "patternErrorMessage": "Please enter a valid URL starting with http:// or https://"
+        },
+        "nexadev-ai-studio.jira.email": {
+          "type": "string",
+          "default": "",
+          "description": "Your Jira account email address",
+          "format": "email"
+        },
+        "nexadev-ai-studio.jira.token": {
+          "type": "string",
+          "default": "",
+          "description": "Jira API token (Create at: https://id.atlassian.com/manage-profile/security/api-tokens)"
+        },
+        "nexadev-ai-studio.confluence.url": {
+          "type": "string", 
+          "default": "",
+          "description": "Confluence instance URL (e.g., https://company.atlassian.net)",
+          "pattern": "^https?://.*",
+          "patternErrorMessage": "Please enter a valid URL starting with http:// or https://"
+        },
+        "nexadev-ai-studio.confluence.email": {
+          "type": "string",
+          "default": "",
+          "description": "Your Confluence account email address",
+          "format": "email"
+        },
+        "nexadev-ai-studio.confluence.token": {
+          "type": "string",
+          "default": "",
+          "description": "Confluence API token (Create at: https://id.atlassian.com/manage-profile/security/api-tokens)"
+        },
+        "nexadev-ai-studio.confluence.defaultSpace": {
+          "type": "string",
+          "default": "",
+          "description": "Default Confluence space key for creating pages (e.g., PROJ, TEAM)"
+        },
+        "nexadev-ai-studio.general.enableLogging": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable detailed logging for troubleshooting"
+        },
+        "nexadev-ai-studio.general.cacheTimeout": {
+          "type": "number",
+          "default": 300,
+          "description": "Cache timeout in seconds for API responses"
+        },
+        "nexadev-ai-studio.gitlab.url": {
+          "type": "string",
+          "default": "",
+          "description": "GitLab instance URL (e.g., https://gitlab.com or https://gitlab.company.com)",
+          "pattern": "^https?://.*",
+          "patternErrorMessage": "Please enter a valid URL starting with http:// or https://"
+        },
+        "nexadev-ai-studio.gitlab.token": {
+          "type": "string",
+          "default": "",
+          "description": "GitLab Personal Access Token or Project Access Token with API scope"
+        }
+      }
+    },
+    "languageModelTools": [
+      {
+        "name": "jira",
+        "tags": [
+          "jira",
+          "search",
+          "nexadev-ai-studio"
+        ],
+        "displayName": "Jira: Issue Search",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "jira",
+        "icon": "issues",
+        "userDescription": "Search Jira for issues, epics, and project information",
+        "modelDescription": "Searches Jira instance for issues matching keywords or issue keys. Returns issue details, status, and links.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Keywords to search for in Jira issues"
+            },
+            "issueKey": {
+              "type": "string",
+              "description": "Specific Jira issue key (e.g., PROJ-123)"
+            }
+          },
+          "required": ["keywords"]
+        }
+      },
+      {
+        "name": "confluence",
+        "tags": [
+          "confluence",
+          "search",
+          "nexadev-ai-studio"
+        ],
+        "displayName": "Confluence: Content Search",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "confluence",
+        "icon": "book",
+        "userDescription": "Search Confluence for documentation, pages, and knowledge base content",
+        "modelDescription": "Searches Confluence instance for pages matching keywords. Returns page content, links, and metadata.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Keywords to search for in Confluence pages"
+            },
+            "pageId": {
+              "type": "string",
+              "description": "Specific Confluence page ID"
+            },
+            "spaceKey": {
+              "type": "string",
+              "description": "Limit search to specific space"
+            }
+          },
+          "required": ["keywords"]
+        }
+      },
+      {
+        "name": "gitlab",
+        "tags": [
+          "gitlab",
+          "innersource",
+          "search",
+          "nexadev-ai-studio"
+        ],
+        "displayName": "GitLab: Repository & Issue Search",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "gitlab",
+        "icon": "repo",
+        "userDescription": "Search GitLab for repositories, issues, merge requests, and code",
+        "modelDescription": "Searches GitLab instance for projects, issues, merge requests, and code content. Returns repository details, issue status, and links.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Keywords to search for in GitLab projects, issues, or merge requests"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["projects", "issues", "merge_requests", "all"],
+              "description": "Type of search to perform",
+              "default": "all"
+            },
+            "projectId": {
+              "type": "string",
+              "description": "Specific project ID to search within"
+            }
+          },
+          "required": ["keywords"]
+        }
+      },
+      {
+        "name": "innersource",
+        "tags": [
+          "gitlab",
+          "innersource",
+          "search",
+          "nexadev-ai-studio"
+        ],
+        "displayName": "InnerSource: Repository & Code Search",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "innersource",
+        "icon": "repo",
+        "userDescription": "Search internal GitLab for repositories, issues, merge requests, and code",
+        "modelDescription": "Searches GitLab instance for internal projects, issues, merge requests, and code content. Returns repository details, issue status, and links.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Keywords to search for in GitLab projects, issues, or merge requests"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["projects", "issues", "merge_requests", "all"],
+              "description": "Type of search to perform",
+              "default": "all"
+            },
+            "projectId": {
+              "type": "string",
+              "description": "Specific project ID to search within"
+            }
+          },
+          "required": ["keywords"]
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.98.0",
+    "@types/node": "20.x",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.7.0",
+    "@vscode/test-cli": "^0.0.10",
+    "@vscode/test-electron": "^2.4.0"
+  },
+  "dependencies": {}
+}

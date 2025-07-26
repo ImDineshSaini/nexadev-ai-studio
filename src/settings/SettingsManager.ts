@@ -1,0 +1,536 @@
+import * as vscode from 'vscode';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, GeneralConfig, NexadevConfig, ValidationResult, ValidationError } from '../types/ConfigTypes';
+import { SecureCredentialManager } from '../security/SecureCredentialManager';
+import { AuditLogger, AuditEventType, RiskLevel } from '../security/AuditLogger';
+import { SecureConfigValidator } from '../security/SecureConfigValidator';
+import { AccessControlManager } from '../security/AccessControlManager';
+
+export class SettingsManager {
+    private static readonly EXTENSION_ID = 'nexadev-ai-studio';
+    private static _initialized = false;
+    
+    /**
+     * Initialize security framework integration
+     */
+    static async initialize(context: vscode.ExtensionContext): Promise<void> {
+        if (this._initialized) {
+            return;
+        }
+        
+        // Initialize security components
+        SecureCredentialManager.initialize(context.secrets);
+        AuditLogger.initialize(context);
+        AccessControlManager.initialize(context);
+        
+        this._initialized = true;
+        
+        // Log system initialization
+        await AuditLogger.logEvent({
+            eventType: AuditEventType.SYSTEM_STARTUP,
+            action: 'settings_manager_initialized',
+            result: 'success',
+            riskLevel: RiskLevel.LOW,
+            details: {
+                metadata: {
+                    version: context.extension.packageJSON.version,
+                    component: 'SettingsManager'
+                }
+            }
+        });
+    }
+
+    /**
+     * Get the VS Code configuration for NexaDev AI Studio
+     */
+    private static getConfig(): vscode.WorkspaceConfiguration {
+        return vscode.workspace.getConfiguration(this.EXTENSION_ID);
+    }
+
+    /**
+     * Get Jira configuration (legacy - for backward compatibility)
+     */
+    static getJiraConfig(): JiraConfig | null {
+        const config = this.getConfig();
+        const url = config.get<string>('jira.url', '').trim();
+        const email = config.get<string>('jira.email', '').trim();
+        const token = config.get<string>('jira.token', '').trim();
+
+        if (!url || !email || !token) {
+            return null;
+        }
+
+        return { url, email, token };
+    }
+    
+    /**
+     * Get secure Jira configuration with audit logging
+     */
+    static async getSecureJiraConfig(userId?: string): Promise<JiraConfig | null> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('jira', 'read', undefined, userId);
+            
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('jira', userId);
+            
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'jira',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                
+                return secureConfig;
+            }
+            
+            // Fallback to legacy configuration
+            const legacyConfig = this.getJiraConfig();
+            
+            if (legacyConfig) {
+                // Log legacy credential access
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'jira',
+                    action: 'retrieve_legacy_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'legacy_storage',
+                        metadata: { 
+                            configAccess: true,
+                            recommendation: 'Migrate to secure storage'
+                        }
+                    }
+                });
+            }
+            
+            return legacyConfig;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.SYSTEM_ERROR,
+                service: 'jira',
+                action: 'get_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    error: error instanceof Error ? error.message : String(error),
+                    userId: userId || 'default',
+                    metadata: { phase: 'config_retrieval' }
+                }
+            });
+            
+            return null;
+        }
+    }
+
+    /**
+     * Get Confluence configuration
+     */
+    static getConfluenceConfig(): ConfluenceConfig | null {
+        const config = this.getConfig();
+        const url = config.get<string>('confluence.url', '').trim();
+        const email = config.get<string>('confluence.email', '').trim();
+        const token = config.get<string>('confluence.token', '').trim();
+        const defaultSpace = config.get<string>('confluence.defaultSpace', '').trim();
+
+        if (!url || !email || !token) {
+            return null;
+        }
+
+        return { url, email, token, defaultSpace: defaultSpace || undefined };
+    }
+
+    /**
+     * Get GitLab configuration
+     */
+    static getGitLabConfig(): GitLabConfig | null {
+        const config = this.getConfig();
+        const url = config.get<string>('gitlab.url', '').trim();
+        const token = config.get<string>('gitlab.token', '').trim();
+
+        if (!url || !token) {
+            return null;
+        }
+
+        return { url, token };
+    }
+
+    /**
+     * Get general configuration
+     */
+    static getGeneralConfig(): GeneralConfig {
+        const config = this.getConfig();
+        return {
+            enableLogging: config.get<boolean>('general.enableLogging', true),
+            cacheTimeout: config.get<number>('general.cacheTimeout', 300)
+        };
+    }
+
+    /**
+     * Get complete Nexadev configuration
+     */
+    static getAllConfig(): Partial<NexadevConfig> {
+        return {
+            jira: this.getJiraConfig() || undefined,
+            confluence: this.getConfluenceConfig() || undefined,
+            gitlab: this.getGitLabConfig() || undefined,
+            general: this.getGeneralConfig()
+        };
+    }
+
+    /**
+     * Set Jira configuration (legacy - for backward compatibility)
+     */
+    static async setJiraConfig(config: Partial<JiraConfig>, global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+
+        if (config.url !== undefined) {
+            await vsConfig.update('jira.url', config.url, configTarget);
+        }
+        if (config.email !== undefined) {
+            await vsConfig.update('jira.email', config.email, configTarget);
+        }
+        if (config.token !== undefined) {
+            await vsConfig.update('jira.token', config.token, configTarget);
+        }
+    }
+    
+    /**
+     * Set secure Jira configuration with validation and audit logging
+     */
+    static async setSecureJiraConfig(
+        config: JiraConfig, 
+        userId?: string,
+        migrateFromLegacy: boolean = false
+    ): Promise<ValidationResult> {
+        try {
+            // Check permissions
+            await AccessControlManager.enforcePermission('jira', 'admin', undefined, userId);
+            
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator.validateConfiguration('jira', config);
+            
+            if (!validationResult.isValid) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'jira',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: RiskLevel.HIGH,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: { 
+                            phase: 'validation_failed',
+                            riskLevel: validationResult.riskAssessment?.overallRisk
+                        }
+                    }
+                });
+                
+                return validationResult;
+            }
+            
+            // Store in secure storage  
+            await SecureCredentialManager.storeCredentials('jira', config, userId);
+            
+            // Clear legacy configuration if migrating
+            if (migrateFromLegacy) {
+                await this.clearLegacyJiraConfig();
+                
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'jira',
+                    action: 'migrate_to_secure_storage',
+                    result: 'success',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        metadata: { migration: true, legacyCleared: true }
+                    }
+                });
+            }
+            
+            // Log successful configuration
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'jira',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: validationResult.riskAssessment?.overallRisk || RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    hasWarnings: validationResult.securityWarnings?.length > 0,
+                    riskLevel: validationResult.riskAssessment?.overallRisk,
+                    metadata: { 
+                        secureStorage: true,
+                        configurationUpdated: true
+                    }
+                }
+            });
+            
+            return validationResult;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.SYSTEM_ERROR,
+                service: 'jira',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    error: error instanceof Error ? error.message : String(error),
+                    userId: userId || 'default',
+                    metadata: { phase: 'config_storage' }
+                }
+            });
+            
+            throw error;
+        }
+    }
+    
+    /**
+     * Clear legacy Jira configuration
+     */
+    private static async clearLegacyJiraConfig(): Promise<void> {
+        const vsConfig = this.getConfig();
+        await vsConfig.update('jira.url', undefined, vscode.ConfigurationTarget.Global);
+        await vsConfig.update('jira.email', undefined, vscode.ConfigurationTarget.Global);
+        await vsConfig.update('jira.token', undefined, vscode.ConfigurationTarget.Global);
+        await vsConfig.update('jira.url', undefined, vscode.ConfigurationTarget.Workspace);
+        await vsConfig.update('jira.email', undefined, vscode.ConfigurationTarget.Workspace);
+        await vsConfig.update('jira.token', undefined, vscode.ConfigurationTarget.Workspace);
+    }
+
+    /**
+     * Set Confluence configuration
+     */
+    static async setConfluenceConfig(config: Partial<ConfluenceConfig>, global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+
+        if (config.url !== undefined) {
+            await vsConfig.update('confluence.url', config.url, configTarget);
+        }
+        if (config.email !== undefined) {
+            await vsConfig.update('confluence.email', config.email, configTarget);
+        }
+        if (config.token !== undefined) {
+            await vsConfig.update('confluence.token', config.token, configTarget);
+        }
+        if (config.defaultSpace !== undefined) {
+            await vsConfig.update('confluence.defaultSpace', config.defaultSpace, configTarget);
+        }
+    }
+
+    /**
+     * Set GitLab configuration
+     */
+    static async setGitLabConfig(config: Partial<GitLabConfig>, global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+
+        if (config.url !== undefined) {
+            await vsConfig.update('gitlab.url', config.url, configTarget);
+        }
+        if (config.token !== undefined) {
+            await vsConfig.update('gitlab.token', config.token, configTarget);
+        }
+    }
+
+    /**
+     * Set general configuration
+     */
+    static async setGeneralConfig(config: Partial<GeneralConfig>, global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+
+        if (config.enableLogging !== undefined) {
+            await vsConfig.update('general.enableLogging', config.enableLogging, configTarget);
+        }
+        if (config.cacheTimeout !== undefined) {
+            await vsConfig.update('general.cacheTimeout', config.cacheTimeout, configTarget);
+        }
+    }
+
+    /**
+     * Clear all configuration
+     */
+    static async clearAllConfig(global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+
+        // Clear Jira config
+        await vsConfig.update('jira.url', undefined, configTarget);
+        await vsConfig.update('jira.email', undefined, configTarget);
+        await vsConfig.update('jira.token', undefined, configTarget);
+
+        // Clear Confluence config
+        await vsConfig.update('confluence.url', undefined, configTarget);
+        await vsConfig.update('confluence.email', undefined, configTarget);
+        await vsConfig.update('confluence.token', undefined, configTarget);
+        await vsConfig.update('confluence.defaultSpace', undefined, configTarget);
+
+        // Clear GitLab config
+        await vsConfig.update('gitlab.url', undefined, configTarget);
+        await vsConfig.update('gitlab.token', undefined, configTarget);
+    }
+
+    /**
+     * Validate configuration completeness
+     */
+    static validateConfig(): ValidationResult {
+        const errors: ValidationError[] = [];
+        
+        const jiraConfig = this.getJiraConfig();
+        const confluenceConfig = this.getConfluenceConfig();
+        const gitlabConfig = this.getGitLabConfig();
+
+        // Check if at least one service is configured
+        if (!jiraConfig && !confluenceConfig && !gitlabConfig) {
+            errors.push({
+                field: 'services',
+                message: 'At least one service (Jira, Confluence, or GitLab) must be configured',
+                code: 'NO_SERVICES_CONFIGURED',
+                severity: 'error'
+            });
+        }
+
+        // Validate Jira config if provided
+        if (jiraConfig) {
+            if (!this.isValidUrl(jiraConfig.url)) {
+                errors.push({
+                    field: 'jira.url',
+                    message: 'Jira URL is invalid',
+                    code: 'INVALID_URL',
+                    severity: 'error'
+                });
+            }
+            if (!this.isValidEmail(jiraConfig.email)) {
+                errors.push({
+                    field: 'jira.email',
+                    message: 'Jira email is invalid',
+                    code: 'INVALID_EMAIL',
+                    severity: 'error'
+                });
+            }
+            if (!jiraConfig.token || jiraConfig.token.length < 10) {
+                errors.push({
+                    field: 'jira.token',
+                    message: 'Jira token appears to be invalid',
+                    code: 'INVALID_TOKEN',
+                    severity: 'error'
+                });
+            }
+        }
+
+        // Validate Confluence config if provided
+        if (confluenceConfig) {
+            if (!this.isValidUrl(confluenceConfig.url)) {
+                errors.push({
+                    field: 'confluence.url',
+                    message: 'Confluence URL is invalid',
+                    code: 'INVALID_URL',
+                    severity: 'error'
+                });
+            }
+            if (!this.isValidEmail(confluenceConfig.email)) {
+                errors.push({
+                    field: 'confluence.email',
+                    message: 'Confluence email is invalid',
+                    code: 'INVALID_EMAIL',
+                    severity: 'error'
+                });
+            }
+            if (!confluenceConfig.token || confluenceConfig.token.length < 10) {
+                errors.push({
+                    field: 'confluence.token',
+                    message: 'Confluence token appears to be invalid',
+                    code: 'INVALID_TOKEN',
+                    severity: 'error'
+                });
+            }
+        }
+
+        // Validate GitLab config if provided
+        if (gitlabConfig) {
+            if (!this.isValidUrl(gitlabConfig.url)) {
+                errors.push({
+                    field: 'gitlab.url',
+                    message: 'GitLab URL is invalid',
+                    code: 'INVALID_URL',
+                    severity: 'error'
+                });
+            }
+            if (!gitlabConfig.token || gitlabConfig.token.length < 10) {
+                errors.push({
+                    field: 'gitlab.token',
+                    message: 'GitLab token appears to be invalid',
+                    code: 'INVALID_TOKEN', 
+                    severity: 'error'
+                });
+            }
+        }
+
+        return {
+            isValid: errors.length === 0,
+            errors
+        };
+    }
+
+    /**
+     * Check if configuration is complete enough to use the extension
+     */
+    static isConfigurationReady(): boolean {
+        const jiraConfig = this.getJiraConfig();
+        const confluenceConfig = this.getConfluenceConfig();
+        const gitlabConfig = this.getGitLabConfig();
+        return !!(jiraConfig || confluenceConfig || gitlabConfig);
+    }
+
+    /**
+     * Get missing configuration items
+     */
+    static getMissingConfig(): string[] {
+        const missing: string[] = [];
+        const jiraConfig = this.getJiraConfig();
+        const confluenceConfig = this.getConfluenceConfig();
+        const gitlabConfig = this.getGitLabConfig();
+
+        if (!jiraConfig && !confluenceConfig && !gitlabConfig) {
+            missing.push('All service configurations (Jira, Confluence, and GitLab) are missing');
+        }
+
+        return missing;
+    }
+
+    /**
+     * Validate URL format
+     */
+    private static isValidUrl(url: string): boolean {
+        try {
+            new URL(url);
+            return url.startsWith('http://') || url.startsWith('https://');
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+     * Validate email format
+     */
+    private static isValidEmail(email: string): boolean {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+}

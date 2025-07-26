@@ -1,0 +1,1 @@
+{"version":3,"file":"SettingsWebview.d.ts","sourceRoot":"","sources":["../../src/webview/SettingsWebview.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,MAAM,MAAM,QAAQ,CAAC;AAKjC,qBAAa,eAAe;IACxB,OAAO,CAAC,MAAM,CAAC,YAAY,CAAkC;WAE/C,IAAI,CAAC,OAAO,EAAE,MAAM,CAAC,gBAAgB;mBAwD9B,iBAAiB;mBAgBjB,UAAU;mBA0CV,UAAU;mBAuCV,aAAa;IAmBlC,OAAO,CAAC,MAAM,CAAC,iBAAiB;CA+2BnC"}
