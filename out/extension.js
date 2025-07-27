@@ -97,6 +97,10 @@ async function registerCopilotTools() {
         {
             tool: new copilot_1.GitHubTool(),
             config: { priority: 3, timeout: 25000, cacheEnabled: true, cacheTtl: 180000 }
+        },
+        {
+            tool: new copilot_1.MongoDBTool(),
+            config: { priority: 4, timeout: 20000, cacheEnabled: false, cacheTtl: 0 }
         }
     ];
     for (const { tool, config } of tools) {

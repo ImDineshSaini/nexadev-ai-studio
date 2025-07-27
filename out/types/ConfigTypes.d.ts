@@ -1,3 +1,9 @@
+export interface MongoDBConfig {
+    uri: string;
+    dbName: string;
+    user?: string;
+    password?: string;
+}
 export interface JiraConfig {
     url: string;
     email: string;
@@ -26,6 +32,7 @@ export interface NexadevConfig {
     confluence: ConfluenceConfig;
     gitlab: GitLabConfig;
     github: GitHubConfig;
+    mongodb: MongoDBConfig;
     general: GeneralConfig;
 }
 export interface ConnectionTestResult {

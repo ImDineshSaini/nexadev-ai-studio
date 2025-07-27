@@ -1,6 +1,17 @@
+/**
+ * Get MongoDB configuration
+ */
 import * as vscode from 'vscode';
 import { JiraConfig, ConfluenceConfig, GitLabConfig, GitHubConfig, GeneralConfig, NexadevConfig, ValidationResult } from '../types/ConfigTypes';
 export declare class SettingsManager {
+    /**
+     * Get MongoDB configuration
+     */
+    static getMongoDBConfig(): import('../types/ConfigTypes').MongoDBConfig | null;
+    /**
+     * Set MongoDB configuration
+     */
+    static setMongoDBConfig(config: Partial<import('../types/ConfigTypes').MongoDBConfig>, global?: boolean): Promise<void>;
     private static readonly EXTENSION_ID;
     private static _initialized;
     /**

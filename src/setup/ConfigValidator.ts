@@ -1,9 +1,45 @@
 import * as vscode from 'vscode';
-import { JiraConfig, ConfluenceConfig, GitLabConfig, ConnectionTestResult } from '../types/ConfigTypes';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, MongoDBConfig, ConnectionTestResult } from '../types/ConfigTypes';
+import { MongoClient } from 'mongodb';
 import { JiraService } from '../services/jira/JiraService';
 
 export class ConfigValidator {
     
+    /**
+     * Test MongoDB connection
+     */
+    static async testMongoDBConnection(config: MongoDBConfig): Promise<ConnectionTestResult> {
+        try {
+            // Debug log to check what config is received
+            console.log('MongoDB config received:', config);
+
+            if (!config.uri || !config.dbName) {
+                return {
+                    success: false,
+                    message: 'Incomplete MongoDB configuration',
+                    details: 'URI and database name are required'
+                };
+            }
+            const client = new MongoClient(config.uri, { connectTimeoutMS: 5000 });
+            await client.connect();
+            const db = client.db(config.dbName);
+            // Try to list collections as a simple test
+            await db.listCollections().toArray();
+            await client.close();
+            return {
+                success: true,
+                message: 'MongoDB connection successful',
+                details: `Connected to database: ${config.dbName}`
+            };
+        } catch (error: any) {
+            return {
+                success: false,
+                message: 'MongoDB connection failed',
+                details: error.message || String(error)
+            };
+        }
+    }
+
     /**
      * Test Jira connection
      */

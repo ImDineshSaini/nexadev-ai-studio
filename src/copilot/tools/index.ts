@@ -2,3 +2,4 @@ export { JiraTool } from './JiraTool';
 export { ConfluenceTool } from './ConfluenceTool';
 export { GitLabTool, InnerSourceTool } from './GitLabTool';
 export { GitHubTool } from './GitHubTool';
+export { MongoDBTool } from './MongoDBTool';

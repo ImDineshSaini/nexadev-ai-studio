@@ -35,8 +35,43 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ConfigValidator = void 0;
 const vscode = __importStar(require("vscode"));
+const mongodb_1 = require("mongodb");
 const JiraService_1 = require("../services/jira/JiraService");
 class ConfigValidator {
+    /**
+     * Test MongoDB connection
+     */
+    static async testMongoDBConnection(config) {
+        try {
+            // Debug log to check what config is received
+            console.log('MongoDB config received:', config);
+            if (!config.uri || !config.dbName) {
+                return {
+                    success: false,
+                    message: 'Incomplete MongoDB configuration',
+                    details: 'URI and database name are required'
+                };
+            }
+            const client = new mongodb_1.MongoClient(config.uri, { connectTimeoutMS: 5000 });
+            await client.connect();
+            const db = client.db(config.dbName);
+            // Try to list collections as a simple test
+            await db.listCollections().toArray();
+            await client.close();
+            return {
+                success: true,
+                message: 'MongoDB connection successful',
+                details: `Connected to database: ${config.dbName}`
+            };
+        }
+        catch (error) {
+            return {
+                success: false,
+                message: 'MongoDB connection failed',
+                details: error.message || String(error)
+            };
+        }
+    }
     /**
      * Test Jira connection
      */

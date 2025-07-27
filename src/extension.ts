@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { SetupCommands } from './commands/SetupCommands';
 import { SettingsManager } from './settings/SettingsManager';
-import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, InnerSourceTool, GitHubTool } from './copilot';
+import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, InnerSourceTool, GitHubTool, MongoDBTool } from './copilot';
 
 let toolRegistry: ToolRegistry;
 
@@ -71,6 +71,10 @@ async function registerCopilotTools(): Promise<void> {
         { 
             tool: new GitHubTool(), 
             config: { priority: 3, timeout: 25000, cacheEnabled: true, cacheTtl: 180000 }
+        },
+        {
+            tool: new MongoDBTool(),
+            config: { priority: 4, timeout: 20000, cacheEnabled: false, cacheTtl: 0 }
         }
     ];
 

@@ -82,6 +82,7 @@ class SettingsWebview {
             jira: SettingsManager_1.SettingsManager.getJiraConfig(),
             confluence: SettingsManager_1.SettingsManager.getConfluenceConfig(),
             gitlab: SettingsManager_1.SettingsManager.getGitLabConfig(),
+            mongodb: SettingsManager_1.SettingsManager.getMongoDBConfig(),
             general: SettingsManager_1.SettingsManager.getGeneralConfig()
         };
         SettingsWebview.currentPanel.webview.postMessage({
@@ -104,6 +105,10 @@ class SettingsWebview {
             // Save GitLab config
             if (data.gitlab) {
                 await SettingsManager_1.SettingsManager.setGitLabConfig(data.gitlab);
+            }
+            // Save MongoDB config
+            if (data.mongodb) {
+                await SettingsManager_1.SettingsManager.setMongoDBConfig(data.mongodb);
             }
             // Save general config
             if (data.general) {
@@ -139,6 +144,9 @@ class SettingsWebview {
                     break;
                 case 'gitlab':
                     result = await ConfigValidator_1.ConfigValidator.testGitLabConnection(data);
+                    break;
+                case 'mongodb':
+                    result = await ConfigValidator_1.ConfigValidator.testMongoDBConnection(data);
                     break;
                 default:
                     result = { success: false, message: 'Unknown service', details: '' };
@@ -679,10 +687,56 @@ class SettingsWebview {
                     <div class="tab-icon gitlab">G</div>
                     GitLab
                 </button>
+                <button class="tab-button" onclick="switchTab('mongodb')">
+                    <div class="tab-icon" style="background: linear-gradient(135deg, #13aa52 0%, #4caf50 100%);">M</div>
+                    MongoDB
+                </button>
                 <button class="tab-button" onclick="switchTab('general')">
                     <div class="tab-icon general">S</div>
                     General Settings
                 </button>
+            </div>
+            <!-- MongoDB Tab -->
+            <div id="mongodb-tab" class="tab-content">
+                <div class="tab-header">
+                    <div class="tab-header-icon" style="background: linear-gradient(135deg, #13aa52 0%, #4caf50 100%);">M</div>
+                    <div class="tab-title">MongoDB Configuration</div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label class="form-label" for="mongodbUri">Connection URI <span class="required">*</span></label>
+                        <input type="text" id="mongodbUri" class="form-input" placeholder="mongodb://localhost:27017">
+                        <div class="form-help">Your MongoDB connection URI</div>
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label class="form-label" for="mongodbDbName">Database Name <span class="required">*</span></label>
+                        <input type="text" id="mongodbDbName" class="form-input" placeholder="mydatabase">
+                        <div class="form-help">The database to use for queries</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="mongodbUser">Username</label>
+                        <input type="text" id="mongodbUser" class="form-input" placeholder="Optional">
+                        <div class="form-help">Optional: Username for authentication</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="mongodbPassword">Password</label>
+                        <input type="password" id="mongodbPassword" class="form-input" placeholder="Optional">
+                        <div class="form-help">Optional: Password for authentication</div>
+                    </div>
+                </div>
+                <div class="tab-actions">
+                    <button class="btn btn-secondary" onclick="testConnection('mongodb')">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Test Connection
+                    </button>
+                </div>
+                <div id="mongodbTestResult" class="test-result"></div>
             </div>
 
             <!-- Jira Tab -->
@@ -964,7 +1018,6 @@ class SettingsWebview {
 
         function testConnection(service) {
             const data = {};
-            
             switch (service) {
                 case 'jira':
                     data.url = document.getElementById('jiraUrl').value.trim();
@@ -981,10 +1034,16 @@ class SettingsWebview {
                     data.url = document.getElementById('gitlabUrl').value.trim();
                     data.token = document.getElementById('gitlabToken').value.trim();
                     break;
+                case 'mongodb':
+                    data.uri = document.getElementById('mongodbUri').value.trim();
+                    data.dbName = document.getElementById('mongodbDbName').value.trim();
+                    data.user = document.getElementById('mongodbUser').value.trim();
+                    data.password = document.getElementById('mongodbPassword').value.trim();
+                    break;
             }
 
             vscode.postMessage({ command: 'test', service: service, data: data });
-            
+
             // Show loading state
             const resultDiv = document.getElementById(service + 'TestResult');
             resultDiv.style.display = 'block';

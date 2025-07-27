@@ -1,3 +1,6 @@
+    /**
+     * Get MongoDB configuration
+     */
 import * as vscode from 'vscode';
 import { JiraConfig, ConfluenceConfig, GitLabConfig, GitHubConfig, GeneralConfig, NexadevConfig, ValidationResult, ValidationError } from '../types/ConfigTypes';
 import { SecureCredentialManager } from '../security/SecureCredentialManager';
@@ -6,6 +9,40 @@ import { SecureConfigValidator } from '../security/SecureConfigValidator';
 import { AccessControlManager } from '../security/AccessControlManager';
 
 export class SettingsManager {
+    /**
+     * Get MongoDB configuration
+     */
+    static getMongoDBConfig(): import('../types/ConfigTypes').MongoDBConfig | null {
+        const config = this.getConfig();
+        const uri = config.get<string>('mongodb.uri', '').trim();
+        const dbName = config.get<string>('mongodb.dbName', '').trim();
+        const user = config.get<string>('mongodb.user', '').trim();
+        const password = config.get<string>('mongodb.password', '').trim();
+        if (!uri || !dbName) {
+            return null;
+        }
+        return { uri, dbName, user: user || undefined, password: password || undefined };
+    }
+
+    /**
+     * Set MongoDB configuration
+     */
+    static async setMongoDBConfig(config: Partial<import('../types/ConfigTypes').MongoDBConfig>, global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+        if (config.uri !== undefined) {
+            await vsConfig.update('mongodb.uri', config.uri, configTarget);
+        }
+        if (config.dbName !== undefined) {
+            await vsConfig.update('mongodb.dbName', config.dbName, configTarget);
+        }
+        if (config.user !== undefined) {
+            await vsConfig.update('mongodb.user', config.user, configTarget);
+        }
+        if (config.password !== undefined) {
+            await vsConfig.update('mongodb.password', config.password, configTarget);
+        }
+    }
     private static readonly EXTENSION_ID = 'nexadev-ai-studio';
     private static _initialized = false;
     

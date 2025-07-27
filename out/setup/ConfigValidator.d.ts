@@ -1,5 +1,9 @@
-import { JiraConfig, ConfluenceConfig, GitLabConfig, ConnectionTestResult } from '../types/ConfigTypes';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, MongoDBConfig, ConnectionTestResult } from '../types/ConfigTypes';
 export declare class ConfigValidator {
+    /**
+     * Test MongoDB connection
+     */
+    static testMongoDBConnection(config: MongoDBConfig): Promise<ConnectionTestResult>;
     /**
      * Test Jira connection
      */

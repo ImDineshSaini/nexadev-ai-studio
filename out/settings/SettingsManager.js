@@ -34,12 +34,48 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SettingsManager = void 0;
+/**
+ * Get MongoDB configuration
+ */
 const vscode = __importStar(require("vscode"));
 const SecureCredentialManager_1 = require("../security/SecureCredentialManager");
 const AuditLogger_1 = require("../security/AuditLogger");
 const SecureConfigValidator_1 = require("../security/SecureConfigValidator");
 const AccessControlManager_1 = require("../security/AccessControlManager");
 class SettingsManager {
+    /**
+     * Get MongoDB configuration
+     */
+    static getMongoDBConfig() {
+        const config = this.getConfig();
+        const uri = config.get('mongodb.uri', '').trim();
+        const dbName = config.get('mongodb.dbName', '').trim();
+        const user = config.get('mongodb.user', '').trim();
+        const password = config.get('mongodb.password', '').trim();
+        if (!uri || !dbName) {
+            return null;
+        }
+        return { uri, dbName, user: user || undefined, password: password || undefined };
+    }
+    /**
+     * Set MongoDB configuration
+     */
+    static async setMongoDBConfig(config, global = false) {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+        if (config.uri !== undefined) {
+            await vsConfig.update('mongodb.uri', config.uri, configTarget);
+        }
+        if (config.dbName !== undefined) {
+            await vsConfig.update('mongodb.dbName', config.dbName, configTarget);
+        }
+        if (config.user !== undefined) {
+            await vsConfig.update('mongodb.user', config.user, configTarget);
+        }
+        if (config.password !== undefined) {
+            await vsConfig.update('mongodb.password', config.password, configTarget);
+        }
+    }
     static EXTENSION_ID = 'nexadev-ai-studio';
     static _initialized = false;
     /**
