@@ -25,7 +25,7 @@ export class SettingsManager {
     }
 
     /**
-     * Set MongoDB configuration
+     * Set MongoDB configuration (legacy - for backward compatibility)
      */
     static async setMongoDBConfig(config: Partial<import('../types/ConfigTypes').MongoDBConfig>, global: boolean = false): Promise<void> {
         const vsConfig = this.getConfig();
@@ -42,6 +42,172 @@ export class SettingsManager {
         if (config.password !== undefined) {
             await vsConfig.update('mongodb.password', config.password, configTarget);
         }
+    }
+
+    /**
+     * Set secure MongoDB configuration with audit logging
+     */
+    static async setSecureMongoDBConfig(config: import('../types/ConfigTypes').MongoDBConfig, userId?: string): Promise<ValidationResult> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('mongodb', 'write', undefined, userId);
+            
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator.validateConfiguration('mongodb', config);
+            
+            if (!validationResult.isValid) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'mongodb',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: { validation: 'failed' }
+                    }
+                });
+                
+                return validationResult;
+            }
+            
+            // Store in secure storage  
+            await SecureCredentialManager.storeCredentials('mongodb', config, userId);
+            
+            // Clear legacy configuration if migrating
+            const legacyConfig = this.getMongoDBConfig();
+            if (legacyConfig && legacyConfig.password) {
+                await this.clearLegacyMongoDBConfig();
+                
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'mongodb',
+                    action: 'migrate_to_secure_storage',
+                    result: 'success',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        metadata: { migration: true, legacyCleared: true }
+                    }
+                });
+            }
+            
+            // Log successful configuration
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'mongodb',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    metadata: { 
+                        configUpdate: true,
+                        hasUri: !!config.uri,
+                        hasDatabase: !!config.dbName,
+                        hasCredentials: !!(config.user && config.password)
+                    }
+                }
+            });
+            
+            return { isValid: true, errors: [] };
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'mongodb',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
+            throw error;
+        }
+    }
+
+    /**
+     * Get secure MongoDB configuration with audit logging
+     */
+    static async getSecureMongoDBConfig(userId?: string): Promise<import('../types/ConfigTypes').MongoDBConfig | null> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('mongodb', 'read', undefined, userId);
+            
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('mongodb', userId);
+            
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'mongodb',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                
+                return secureConfig;
+            }
+            
+            // Fallback to legacy configuration (for migration)
+            const legacyConfig = this.getMongoDBConfig();
+            if (legacyConfig) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'mongodb',
+                    action: 'retrieve_legacy_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'legacy_storage',
+                        metadata: { migrationCandidate: true }
+                    }
+                });
+                
+                return legacyConfig;
+            }
+            
+            return null;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CREDENTIAL_ACCESS,
+                service: 'mongodb',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
+            return null;
+        }
+    }
+
+    /**
+     * Clear legacy MongoDB configuration
+     */
+    private static async clearLegacyMongoDBConfig(): Promise<void> {
+        const vsConfig = this.getConfig();
+        await vsConfig.update('mongodb.password', undefined, vscode.ConfigurationTarget.Global);
+        await vsConfig.update('mongodb.user', undefined, vscode.ConfigurationTarget.Global);
+        await vsConfig.update('mongodb.password', undefined, vscode.ConfigurationTarget.Workspace);
+        await vsConfig.update('mongodb.user', undefined, vscode.ConfigurationTarget.Workspace);
     }
     private static readonly EXTENSION_ID = 'nexadev-ai-studio';
     private static _initialized = false;
@@ -545,7 +711,7 @@ export class SettingsManager {
     }
 
     /**
-     * Set PostgreSQL configuration
+     * Set PostgreSQL configuration (legacy - for backward compatibility)
      */
     static async setPostgreSQLConfig(config: Partial<PostgreSQLConfig>, global: boolean = false): Promise<void> {
         const vsConfig = this.getConfig();
@@ -593,7 +759,174 @@ export class SettingsManager {
     }
 
     /**
-     * Set Redis configuration
+     * Set secure PostgreSQL configuration with audit logging
+     */
+    static async setSecurePostgreSQLConfig(config: PostgreSQLConfig, userId?: string): Promise<ValidationResult> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('postgresql', 'write', undefined, userId);
+            
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator.validateConfiguration('postgresql', config);
+            
+            if (!validationResult.isValid) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'postgresql',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: { validation: 'failed' }
+                    }
+                });
+                
+                return validationResult;
+            }
+            
+            // Store in secure storage  
+            await SecureCredentialManager.storeCredentials('postgresql', config, userId);
+            
+            // Clear legacy configuration if migrating
+            const legacyConfig = this.getPostgreSQLConfig();
+            if (legacyConfig && legacyConfig.password) {
+                await this.clearLegacyPostgreSQLConfig();
+                
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'postgresql',
+                    action: 'migrate_to_secure_storage',
+                    result: 'success',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        metadata: { migration: true, legacyCleared: true }
+                    }
+                });
+            }
+            
+            // Log successful configuration
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'postgresql',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    metadata: { 
+                        configUpdate: true,
+                        hasHost: !!config.host,
+                        hasDatabase: !!config.database,
+                        hasCredentials: !!(config.username && config.password),
+                        sslEnabled: !!config.ssl?.enabled
+                    }
+                }
+            });
+            
+            return { isValid: true, errors: [] };
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'postgresql',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
+            throw error;
+        }
+    }
+
+    /**
+     * Get secure PostgreSQL configuration with audit logging
+     */
+    static async getSecurePostgreSQLConfig(userId?: string): Promise<PostgreSQLConfig | null> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('postgresql', 'read', undefined, userId);
+            
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('postgresql', userId);
+            
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'postgresql',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                
+                return secureConfig;
+            }
+            
+            // Fallback to legacy configuration (for migration)
+            const legacyConfig = this.getPostgreSQLConfig();
+            if (legacyConfig) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'postgresql',
+                    action: 'retrieve_legacy_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'legacy_storage',
+                        metadata: { migrationCandidate: true }
+                    }
+                });
+                
+                return legacyConfig;
+            }
+            
+            return null;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CREDENTIAL_ACCESS,
+                service: 'postgresql',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
+            return null;
+        }
+    }
+
+    /**
+     * Clear legacy PostgreSQL configuration
+     */
+    private static async clearLegacyPostgreSQLConfig(): Promise<void> {
+        const vsConfig = this.getConfig();
+        await vsConfig.update('postgresql.password', undefined, vscode.ConfigurationTarget.Global);
+        await vsConfig.update('postgresql.username', undefined, vscode.ConfigurationTarget.Global);
+        await vsConfig.update('postgresql.password', undefined, vscode.ConfigurationTarget.Workspace);
+        await vsConfig.update('postgresql.username', undefined, vscode.ConfigurationTarget.Workspace);
+    }
+
+    /**
+     * Set Redis configuration (legacy - for backward compatibility)
      */
     static async setRedisConfig(config: Partial<RedisConfig>, global: boolean = false): Promise<void> {
         const vsConfig = this.getConfig();
@@ -632,6 +965,170 @@ export class SettingsManager {
                 await vsConfig.update('redis.ssl.key', config.ssl.key, configTarget);
             }
         }
+    }
+
+    /**
+     * Set secure Redis configuration with audit logging
+     */
+    static async setSecureRedisConfig(config: RedisConfig, userId?: string): Promise<ValidationResult> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('redis', 'write', undefined, userId);
+            
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator.validateConfiguration('redis', config);
+            
+            if (!validationResult.isValid) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'redis',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: { validation: 'failed' }
+                    }
+                });
+                
+                return validationResult;
+            }
+            
+            // Store in secure storage  
+            await SecureCredentialManager.storeCredentials('redis', config, userId);
+            
+            // Clear legacy configuration if migrating
+            const legacyConfig = this.getRedisConfig();
+            if (legacyConfig && legacyConfig.password) {
+                await this.clearLegacyRedisConfig();
+                
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'redis',
+                    action: 'migrate_to_secure_storage',
+                    result: 'success',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        metadata: { migration: true, legacyCleared: true }
+                    }
+                });
+            }
+            
+            // Log successful configuration
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'redis',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    metadata: { 
+                        configUpdate: true,
+                        hasHost: !!config.host,
+                        hasPassword: !!config.password,
+                        sslEnabled: !!config.ssl?.enabled
+                    }
+                }
+            });
+            
+            return { isValid: true, errors: [] };
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'redis',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
+            throw error;
+        }
+    }
+
+    /**
+     * Get secure Redis configuration with audit logging
+     */
+    static async getSecureRedisConfig(userId?: string): Promise<RedisConfig | null> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('redis', 'read', undefined, userId);
+            
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('redis', userId);
+            
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'redis',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                
+                return secureConfig;
+            }
+            
+            // Fallback to legacy configuration (for migration)
+            const legacyConfig = this.getRedisConfig();
+            if (legacyConfig) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'redis',
+                    action: 'retrieve_legacy_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.MEDIUM,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'legacy_storage',
+                        metadata: { migrationCandidate: true }
+                    }
+                });
+                
+                return legacyConfig;
+            }
+            
+            return null;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CREDENTIAL_ACCESS,
+                service: 'redis',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
+            return null;
+        }
+    }
+
+    /**
+     * Clear legacy Redis configuration
+     */
+    private static async clearLegacyRedisConfig(): Promise<void> {
+        const vsConfig = this.getConfig();
+        await vsConfig.update('redis.password', undefined, vscode.ConfigurationTarget.Global);
+        await vsConfig.update('redis.password', undefined, vscode.ConfigurationTarget.Workspace);
     }
 
     /**

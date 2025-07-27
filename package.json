@@ -2,11 +2,11 @@
   "name": "nexadev-ai-studio",
   "displayName": "NexaDev AI Studio",
   "description": "AI-Powered Developer Intelligence Platform for Jira, Confluence, GitLab, GitHub & More. Integrate, automate, and supercharge your workflow with AI.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "imdineshsaini",
   "author": {
     "name": "Dinesh Saini",
-    "email": "imdineshsaini@gmail.com",
+    "email": "ai.dineshsaini@gmail.com",
     "url": "https://github.com/ImDineshSaini"
   },
   "repository": {
@@ -156,6 +156,180 @@
           "type": "string",
           "default": "",
           "description": "GitHub Personal Access Token with repo scope (Create at: https://github.com/settings/tokens)"
+        },
+        "nexadev-ai-studio.mongodb.uri": {
+          "type": "string",
+          "default": "",
+          "description": "MongoDB connection URI (e.g., mongodb://localhost:27017)",
+          "pattern": "^mongodb(\\+srv)?://.*",
+          "patternErrorMessage": "Please enter a valid MongoDB URI starting with mongodb:// or mongodb+srv://"
+        },
+        "nexadev-ai-studio.mongodb.dbName": {
+          "type": "string",
+          "default": "",
+          "description": "MongoDB database name"
+        },
+        "nexadev-ai-studio.mongodb.user": {
+          "type": "string",
+          "default": "",
+          "description": "MongoDB username (optional for connection string auth)"
+        },
+        "nexadev-ai-studio.mongodb.password": {
+          "type": "string",
+          "default": "",
+          "description": "MongoDB password (optional for connection string auth)"
+        },
+        "nexadev-ai-studio.postgresql.host": {
+          "type": "string",
+          "default": "",
+          "description": "PostgreSQL server hostname or IP address"
+        },
+        "nexadev-ai-studio.postgresql.port": {
+          "type": "number",
+          "default": 5432,
+          "description": "PostgreSQL server port number",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "nexadev-ai-studio.postgresql.database": {
+          "type": "string",
+          "default": "",
+          "description": "PostgreSQL database name"
+        },
+        "nexadev-ai-studio.postgresql.username": {
+          "type": "string",
+          "default": "",
+          "description": "PostgreSQL username"
+        },
+        "nexadev-ai-studio.postgresql.password": {
+          "type": "string",
+          "default": "",
+          "description": "PostgreSQL password"
+        },
+        "nexadev-ai-studio.postgresql.schema": {
+          "type": "string",
+          "default": "",
+          "description": "PostgreSQL schema name (optional)"
+        },
+        "nexadev-ai-studio.postgresql.connectionTimeout": {
+          "type": "number",
+          "default": 30000,
+          "description": "PostgreSQL connection timeout in milliseconds",
+          "minimum": 1000,
+          "maximum": 300000
+        },
+        "nexadev-ai-studio.postgresql.queryTimeout": {
+          "type": "number",
+          "default": 60000,
+          "description": "PostgreSQL query timeout in milliseconds",
+          "minimum": 1000,
+          "maximum": 600000
+        },
+        "nexadev-ai-studio.postgresql.ssl.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable SSL/TLS connection for PostgreSQL"
+        },
+        "nexadev-ai-studio.postgresql.ssl.rejectUnauthorized": {
+          "type": "boolean",
+          "default": true,
+          "description": "Reject unauthorized SSL certificates"
+        },
+        "nexadev-ai-studio.postgresql.ssl.ca": {
+          "type": "string",
+          "default": "",
+          "description": "SSL Certificate Authority certificate"
+        },
+        "nexadev-ai-studio.postgresql.ssl.cert": {
+          "type": "string",
+          "default": "",
+          "description": "SSL client certificate"
+        },
+        "nexadev-ai-studio.postgresql.ssl.key": {
+          "type": "string",
+          "default": "",
+          "description": "SSL client certificate private key"
+        },
+        "nexadev-ai-studio.redis.host": {
+          "type": "string",
+          "default": "",
+          "description": "Redis server hostname or IP address"
+        },
+        "nexadev-ai-studio.redis.port": {
+          "type": "number",
+          "default": 6379,
+          "description": "Redis server port number",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "nexadev-ai-studio.redis.password": {
+          "type": "string",
+          "default": "",
+          "description": "Redis password (optional)"
+        },
+        "nexadev-ai-studio.redis.database": {
+          "type": "number",
+          "default": 0,
+          "description": "Redis database number",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "nexadev-ai-studio.redis.keyPrefix": {
+          "type": "string",
+          "default": "",
+          "description": "Redis key prefix (optional)"
+        },
+        "nexadev-ai-studio.redis.connectionTimeout": {
+          "type": "number",
+          "default": 10000,
+          "description": "Redis connection timeout in milliseconds",
+          "minimum": 1000,
+          "maximum": 60000
+        },
+        "nexadev-ai-studio.redis.ssl.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable SSL/TLS connection for Redis"
+        },
+        "nexadev-ai-studio.redis.ssl.rejectUnauthorized": {
+          "type": "boolean",
+          "default": true,
+          "description": "Reject unauthorized SSL certificates"
+        },
+        "nexadev-ai-studio.redis.ssl.ca": {
+          "type": "string",
+          "default": "",
+          "description": "SSL Certificate Authority certificate"
+        },
+        "nexadev-ai-studio.redis.ssl.cert": {
+          "type": "string",
+          "default": "",
+          "description": "SSL client certificate"
+        },
+        "nexadev-ai-studio.redis.ssl.key": {
+          "type": "string",
+          "default": "",
+          "description": "SSL client certificate private key"
+        },
+        "nexadev-ai-studio.kubernetes.defaultNamespace": {
+          "type": "string",
+          "default": "default",
+          "description": "Default Kubernetes namespace"
+        },
+        "nexadev-ai-studio.kubernetes.kubectlPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to kubectl binary (leave empty to use system PATH)"
+        },
+        "nexadev-ai-studio.kubernetes.context": {
+          "type": "string",
+          "default": "",
+          "description": "Kubernetes context to use (leave empty for current context)"
+        },
+        "nexadev-ai-studio.kubernetes.configPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to kubeconfig file (leave empty for default ~/.kube/config)"
         }
       }
     },
@@ -325,49 +499,64 @@
         }
       },
       {
-        "name": "innersource",
+        "name": "redis",
         "tags": [
-          "gitlab",
-          "innersource",
-          "search",
+          "redis",
+          "cache",
+          "session",
           "nexadev-ai-studio"
         ],
-        "displayName": "InnerSource: Repository & Code Search",
+        "displayName": "Redis: Cache & Session Management",
         "canBeReferencedInPrompt": true,
-        "toolReferenceName": "innersource",
-        "icon": "repo",
-        "userDescription": "Search internal GitLab for repositories, issues, merge requests, and code",
-        "modelDescription": "Searches GitLab instance for internal projects, issues, merge requests, and code content. Returns repository details, issue status, and links.",
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "keywords": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "Keywords to search for in GitLab projects, issues, or merge requests"
-            },
-            "type": {
-              "type": "string",
-              "enum": [
-                "projects",
-                "issues",
-                "merge_requests",
-                "all"
-              ],
-              "description": "Type of search to perform",
-              "default": "all"
-            },
-            "projectId": {
-              "type": "string",
-              "description": "Specific project ID to search within"
-            }
-          },
-          "required": [
-            "keywords"
-          ]
-        }
+        "toolReferenceName": "redis",
+        "icon": "database",
+        "userDescription": "Redis cache and session management operations",
+        "modelDescription": "Manages Redis cache operations, session storage, and in-memory data structures."
+      },
+      {
+        "name": "postgresql",
+        "tags": [
+          "postgresql",
+          "database",
+          "sql",
+          "nexadev-ai-studio"
+        ],
+        "displayName": "PostgreSQL: Database Operations",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "postgresql",
+        "icon": "database",
+        "userDescription": "PostgreSQL database queries and operations",
+        "modelDescription": "Executes PostgreSQL database queries, manages tables, and performs SQL operations."
+      },
+      {
+        "name": "kubernetes",
+        "tags": [
+          "kubernetes",
+          "k8s",
+          "container",
+          "nexadev-ai-studio"
+        ],
+        "displayName": "Kubernetes: Container Orchestration",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "kubernetes",
+        "icon": "server",
+        "userDescription": "Kubernetes cluster and pod management",
+        "modelDescription": "Manages Kubernetes clusters, pods, deployments, and container orchestration tasks."
+      },
+      {
+        "name": "mongodb",
+        "tags": [
+          "mongodb",
+          "database",
+          "nosql",
+          "nexadev-ai-studio"
+        ],
+        "displayName": "MongoDB: Document Database",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "mongodb",
+        "icon": "database",
+        "userDescription": "MongoDB document database operations",
+        "modelDescription": "Performs MongoDB document operations, collection management, and NoSQL queries."
       }
     ]
   },

@@ -21,17 +21,5 @@ export declare class GitLabTool implements CopilotTool<GitLabToolInput> {
     private searchIssuesWithService;
     private searchMergeRequestsWithService;
 }
-export declare class InnerSourceTool implements CopilotTool<GitLabToolInput> {
-    readonly id = "innersource";
-    readonly displayName = "InnerSource";
-    readonly description = "Search internal GitLab repositories and resources (alias for GitLab)";
-    readonly tags: string[];
-    private gitlabTool;
-    validateInput(input: GitLabToolInput): ValidationResult;
-    getMetadata(): ToolMetadata;
-    initialize(): Promise<void>;
-    dispose(): void;
-    invoke(options: vscode.LanguageModelToolInvocationOptions<GitLabToolInput>): Promise<vscode.LanguageModelToolResult>;
-}
 export {};
 //# sourceMappingURL=GitLabTool.d.ts.map

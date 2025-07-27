@@ -1,7 +1,11 @@
 import * as vscode from 'vscode';
 import { SetupCommands } from './commands/SetupCommands';
 import { SettingsManager } from './settings/SettingsManager';
-import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, InnerSourceTool, GitHubTool, MongoDBTool, PostgreSQLTool, RedisTool, KubernetesTool, KubeTool } from './copilot';
+import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, GitHubTool, MongoDBTool, PostgreSQLTool, RedisTool, KubernetesTool, KubeTool } from './copilot';
+import { AuditLogger, AuditEventType } from './security/AuditLogger';
+import { SecurityHealthMonitor } from './security/SecurityHealthMonitor';
+import { ThreatDetectionEngine } from './security/ThreatDetectionEngine';
+import { SecurityDashboard } from './security/SecurityDashboard';
 
 let toolRegistry: ToolRegistry;
 
@@ -31,9 +35,21 @@ export async function activate(context: vscode.ExtensionContext) {
         vscode.window.showErrorMessage('Failed to initialize NexaDev AI Studio tools. Please check your configuration.');
     }
 
+    // Initialize security systems
+    try {
+        await initializeSecurity(context);
+        console.log('Security systems initialized successfully');
+    } catch (error) {
+        console.error('Failed to initialize security systems:', error);
+    }
+
     // Register cleanup on deactivation
     context.subscriptions.push({
-        dispose: () => toolRegistry?.dispose()
+        dispose: () => {
+            toolRegistry?.dispose();
+            SecurityHealthMonitor.dispose();
+            ThreatDetectionEngine.dispose();
+        }
     });
 
     // Show activation message if configuration is ready
@@ -62,10 +78,6 @@ async function registerCopilotTools(): Promise<void> {
         },
         { 
             tool: new GitLabTool(), 
-            config: { priority: 3, timeout: 25000, cacheEnabled: true, cacheTtl: 180000 }
-        },
-        { 
-            tool: new InnerSourceTool(), 
             config: { priority: 3, timeout: 25000, cacheEnabled: true, cacheTtl: 180000 }
         },
         { 
@@ -111,6 +123,41 @@ async function registerCopilotTools(): Promise<void> {
             .map(([toolId]) => toolId);
         console.warn('Unhealthy tools detected:', unhealthyTools);
     }
+
+    // Log tool registration for audit
+    await AuditLogger.logEvent({
+        eventType: AuditEventType.SYSTEM_STARTUP,
+        action: 'tool_registration',
+        result: 'success',
+        details: { 
+            toolCount: totalTools, 
+            healthyCount: healthyTools,
+            healthResults 
+        }
+    });
+}
+
+async function initializeSecurity(context: vscode.ExtensionContext): Promise<void> {
+    // Initialize audit logger first
+    AuditLogger.initialize(context);
+    
+    // Log system startup
+    await AuditLogger.logEvent({
+        eventType: AuditEventType.SYSTEM_STARTUP,
+        action: 'security_initialization',
+        result: 'success'
+    });
+
+    // Initialize security dashboard
+    SecurityDashboard.initialize(context);
+
+    // Initialize security health monitor
+    SecurityHealthMonitor.initialize(context);
+
+    // Initialize threat detection engine  
+    ThreatDetectionEngine.initialize(context);
+
+    console.log('Security monitoring active: Health Monitor + Threat Detection');
 }
 
 /**
@@ -119,10 +166,23 @@ async function registerCopilotTools(): Promise<void> {
 export async function deactivate() {
     console.log('NexaDev AI Studio deactivating...');
     
+    // Log shutdown for audit
+    await AuditLogger.logEvent({
+        eventType: AuditEventType.SYSTEM_SHUTDOWN,
+        action: 'extension_deactivated',
+        result: 'success'
+    });
+    
     if (toolRegistry) {
         await toolRegistry.dispose();
         console.log('Tool registry disposed');
     }
+
+    SecurityHealthMonitor.dispose();
+    console.log('Security health monitor disposed');
+
+    ThreatDetectionEngine.dispose();
+    console.log('Threat detection engine disposed');
     
     console.log('NexaDev AI Studio deactivated');
 }

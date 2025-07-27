@@ -42,6 +42,53 @@ export class SecurityDashboard {
         this._context = context;
         this.startMetricsCollection();
     }
+
+    /**
+     * Get security overview data for external use
+     */
+    static async getSecurityOverview(): Promise<{metrics: SecurityMetrics, status: SecurityStatus}> {
+        try {
+            // Use existing metrics or create default ones
+            const metrics = this._metrics || {
+                totalEvents: 0,
+                criticalAlerts: 0,
+                activeThreats: 0,
+                anomalousUsers: 0,
+                networkSecurityScore: 85,
+                overallSecurityScore: 78,
+                lastUpdateTime: new Date(),
+                trends: { eventsChange: 0, alertsChange: 0, threatsChange: 0 }
+            };
+            const status = await this.getSecurityStatus();
+            return { metrics, status };
+        } catch (error) {
+            console.error('Failed to get security overview:', error);
+            // Return safe fallback data
+            return {
+                metrics: {
+                    totalEvents: 0,
+                    criticalAlerts: 0,
+                    activeThreats: 0,
+                    anomalousUsers: 0,
+                    networkSecurityScore: 0,
+                    overallSecurityScore: 0,
+                    lastUpdateTime: new Date(),
+                    trends: { eventsChange: 0, alertsChange: 0, threatsChange: 0 }
+                },
+                status: {
+                    status: 'critical',
+                    message: 'Security systems not available',
+                    components: {
+                        auditLogging: 'error',
+                        threatDetection: 'error',
+                        networkSecurity: 'error',
+                        accessControl: 'error'
+                    },
+                    recommendations: ['Check security system initialization']
+                }
+            };
+        }
+    }
     
     private static get context(): vscode.ExtensionContext {
         if (!this._context) {

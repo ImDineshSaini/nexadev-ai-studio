@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.InnerSourceTool = exports.GitLabTool = void 0;
+exports.GitLabTool = void 0;
 const vscode = __importStar(require("vscode"));
 const ToolHelpers_1 = require("../utils/ToolHelpers");
 const SettingsManager_1 = require("../../settings/SettingsManager");
@@ -452,50 +452,4 @@ class GitLabTool {
     }
 }
 exports.GitLabTool = GitLabTool;
-class InnerSourceTool {
-    id = 'innersource';
-    displayName = 'InnerSource';
-    description = 'Search internal GitLab repositories and resources (alias for GitLab)';
-    tags = ['git', 'repository', 'innersource', 'internal'];
-    gitlabTool = new GitLabTool();
-    validateInput(input) {
-        return this.gitlabTool.validateInput(input);
-    }
-    getMetadata() {
-        const gitlabMetadata = this.gitlabTool.getMetadata();
-        return {
-            ...gitlabMetadata,
-            id: this.id,
-            name: this.id,
-            displayName: this.displayName,
-            description: this.description,
-            userDescription: 'Search internal GitLab repositories and resources (InnerSource)',
-            tags: this.tags,
-            examples: [
-                {
-                    title: 'Search internal APIs',
-                    description: 'Find internal API projects',
-                    input: { keywords: ['internal', 'API'], type: 'projects' },
-                    command: '#innersource search internal API projects'
-                },
-                {
-                    title: 'Find internal documentation',
-                    description: 'Search for internal documentation issues',
-                    input: { keywords: ['documentation', 'internal'], type: 'issues' },
-                    command: '#innersource search documentation internal issues'
-                }
-            ]
-        };
-    }
-    async initialize() {
-        await this.gitlabTool.initialize();
-    }
-    dispose() {
-        this.gitlabTool.dispose();
-    }
-    async invoke(options) {
-        return this.gitlabTool.invoke(options);
-    }
-}
-exports.InnerSourceTool = InnerSourceTool;
 //# sourceMappingURL=GitLabTool.js.map

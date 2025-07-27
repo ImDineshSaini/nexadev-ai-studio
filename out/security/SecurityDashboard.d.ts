@@ -30,6 +30,13 @@ export declare class SecurityDashboard {
     private static _updateInterval;
     private static _metrics;
     static initialize(context: vscode.ExtensionContext): void;
+    /**
+     * Get security overview data for external use
+     */
+    static getSecurityOverview(): Promise<{
+        metrics: SecurityMetrics;
+        status: SecurityStatus;
+    }>;
     private static get context();
     /**
      * Show security dashboard

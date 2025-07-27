@@ -39,6 +39,10 @@ const vscode = __importStar(require("vscode"));
 const SetupCommands_1 = require("./commands/SetupCommands");
 const SettingsManager_1 = require("./settings/SettingsManager");
 const copilot_1 = require("./copilot");
+const AuditLogger_1 = require("./security/AuditLogger");
+const SecurityHealthMonitor_1 = require("./security/SecurityHealthMonitor");
+const ThreatDetectionEngine_1 = require("./security/ThreatDetectionEngine");
+const SecurityDashboard_1 = require("./security/SecurityDashboard");
 let toolRegistry;
 /**
  * This method is called when the extension is activated
@@ -62,9 +66,21 @@ async function activate(context) {
         console.error('Failed to register copilot tools:', error);
         vscode.window.showErrorMessage('Failed to initialize NexaDev AI Studio tools. Please check your configuration.');
     }
+    // Initialize security systems
+    try {
+        await initializeSecurity(context);
+        console.log('Security systems initialized successfully');
+    }
+    catch (error) {
+        console.error('Failed to initialize security systems:', error);
+    }
     // Register cleanup on deactivation
     context.subscriptions.push({
-        dispose: () => toolRegistry?.dispose()
+        dispose: () => {
+            toolRegistry?.dispose();
+            SecurityHealthMonitor_1.SecurityHealthMonitor.dispose();
+            ThreatDetectionEngine_1.ThreatDetectionEngine.dispose();
+        }
     });
     // Show activation message if configuration is ready
     if (SettingsManager_1.SettingsManager.isConfigurationReady()) {
@@ -88,10 +104,6 @@ async function registerCopilotTools() {
         },
         {
             tool: new copilot_1.GitLabTool(),
-            config: { priority: 3, timeout: 25000, cacheEnabled: true, cacheTtl: 180000 }
-        },
-        {
-            tool: new copilot_1.InnerSourceTool(),
             config: { priority: 3, timeout: 25000, cacheEnabled: true, cacheTtl: 180000 }
         },
         {
@@ -133,16 +145,54 @@ async function registerCopilotTools() {
             .map(([toolId]) => toolId);
         console.warn('Unhealthy tools detected:', unhealthyTools);
     }
+    // Log tool registration for audit
+    await AuditLogger_1.AuditLogger.logEvent({
+        eventType: AuditLogger_1.AuditEventType.SYSTEM_STARTUP,
+        action: 'tool_registration',
+        result: 'success',
+        details: {
+            toolCount: totalTools,
+            healthyCount: healthyTools,
+            healthResults
+        }
+    });
+}
+async function initializeSecurity(context) {
+    // Initialize audit logger first
+    AuditLogger_1.AuditLogger.initialize(context);
+    // Log system startup
+    await AuditLogger_1.AuditLogger.logEvent({
+        eventType: AuditLogger_1.AuditEventType.SYSTEM_STARTUP,
+        action: 'security_initialization',
+        result: 'success'
+    });
+    // Initialize security dashboard
+    SecurityDashboard_1.SecurityDashboard.initialize(context);
+    // Initialize security health monitor
+    SecurityHealthMonitor_1.SecurityHealthMonitor.initialize(context);
+    // Initialize threat detection engine  
+    ThreatDetectionEngine_1.ThreatDetectionEngine.initialize(context);
+    console.log('Security monitoring active: Health Monitor + Threat Detection');
 }
 /**
  * This method is called when the extension is deactivated
  */
 async function deactivate() {
     console.log('NexaDev AI Studio deactivating...');
+    // Log shutdown for audit
+    await AuditLogger_1.AuditLogger.logEvent({
+        eventType: AuditLogger_1.AuditEventType.SYSTEM_SHUTDOWN,
+        action: 'extension_deactivated',
+        result: 'success'
+    });
     if (toolRegistry) {
         await toolRegistry.dispose();
         console.log('Tool registry disposed');
     }
+    SecurityHealthMonitor_1.SecurityHealthMonitor.dispose();
+    console.log('Security health monitor disposed');
+    ThreatDetectionEngine_1.ThreatDetectionEngine.dispose();
+    console.log('Threat detection engine disposed');
     console.log('NexaDev AI Studio deactivated');
 }
 //# sourceMappingURL=extension.js.map

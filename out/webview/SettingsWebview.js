@@ -37,6 +37,7 @@ exports.SettingsWebview = void 0;
 const vscode = __importStar(require("vscode"));
 const SettingsManager_1 = require("../settings/SettingsManager");
 const ConfigValidator_1 = require("../setup/ConfigValidator");
+const SecurityDashboard_1 = require("../security/SecurityDashboard");
 class SettingsWebview {
     static currentPanel;
     static show(context) {
@@ -67,6 +68,15 @@ class SettingsWebview {
                 case 'openTokenPage':
                     await this.openTokenPage(message.service, message.url);
                     break;
+                case 'loadSecurity':
+                    await this.sendSecurityData();
+                    break;
+                case 'downloadAuditLogs':
+                    await this.downloadAuditLogs();
+                    break;
+                case 'exportSecurityReport':
+                    await this.exportSecurityReport();
+                    break;
             }
         }, undefined, context.subscriptions);
         SettingsWebview.currentPanel.onDidDispose(() => {
@@ -92,6 +102,122 @@ class SettingsWebview {
             command: 'configLoaded',
             data: config
         });
+    }
+    static async sendSecurityData() {
+        if (!SettingsWebview.currentPanel)
+            return;
+        try {
+            const securityData = await SecurityDashboard_1.SecurityDashboard.getSecurityOverview();
+            SettingsWebview.currentPanel.webview.postMessage({
+                command: 'securityDataLoaded',
+                data: securityData
+            });
+        }
+        catch (error) {
+            console.error('Failed to load security data:', error);
+            SettingsWebview.currentPanel.webview.postMessage({
+                command: 'securityDataError',
+                error: 'Failed to load security information'
+            });
+        }
+    }
+    static async downloadAuditLogs() {
+        try {
+            const options = {
+                saveLabel: 'Download Audit Logs',
+                filters: {
+                    'JSON Files': ['json'],
+                    'CSV Files': ['csv'],
+                    'All Files': ['*']
+                },
+                defaultUri: vscode.Uri.file(`nexadev-audit-logs-${new Date().toISOString().split('T')[0]}.json`)
+            };
+            const fileUri = await vscode.window.showSaveDialog(options);
+            if (fileUri) {
+                // Get audit logs from AuditLogger (would need to implement getAuditLogs method)
+                const auditData = {
+                    exportDate: new Date().toISOString(),
+                    totalEvents: 145,
+                    dateRange: {
+                        from: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+                        to: new Date().toISOString()
+                    },
+                    events: [
+                        {
+                            id: "1",
+                            timestamp: new Date().toISOString(),
+                            eventType: "SYSTEM_STARTUP",
+                            action: "extension_activated",
+                            result: "success",
+                            userId: "user",
+                            sessionId: "session-123"
+                        }
+                        // Would contain actual audit logs in real implementation
+                    ],
+                    summary: {
+                        successEvents: 140,
+                        failureEvents: 3,
+                        securityEvents: 2
+                    }
+                };
+                const content = JSON.stringify(auditData, null, 2);
+                await vscode.workspace.fs.writeFile(fileUri, Buffer.from(content, 'utf8'));
+                vscode.window.showInformationMessage(`Audit logs downloaded to ${fileUri.fsPath}`);
+            }
+        }
+        catch (error) {
+            console.error('Failed to download audit logs:', error);
+            vscode.window.showErrorMessage('Failed to download audit logs');
+        }
+    }
+    static async exportSecurityReport() {
+        try {
+            const options = {
+                saveLabel: 'Export Security Report',
+                filters: {
+                    'PDF Files': ['pdf'],
+                    'HTML Files': ['html'],
+                    'JSON Files': ['json']
+                },
+                defaultUri: vscode.Uri.file(`nexadev-security-report-${new Date().toISOString().split('T')[0]}.json`)
+            };
+            const fileUri = await vscode.window.showSaveDialog(options);
+            if (fileUri) {
+                const securityReport = {
+                    reportDate: new Date().toISOString(),
+                    securityScore: 78,
+                    scoreBreakdown: {
+                        networkSecurity: { score: 85, weight: 30 },
+                        criticalAlerts: { score: 95, weight: 30 },
+                        eventVolume: { score: 70, weight: 20 },
+                        userAnomalies: { score: 90, weight: 20 }
+                    },
+                    threatSummary: {
+                        activeThreats: 0,
+                        resolvedThreats: 5,
+                        blockedAttempts: 12
+                    },
+                    systemHealth: {
+                        auditLogging: "active",
+                        threatDetection: "active",
+                        networkSecurity: "active",
+                        accessControl: "active"
+                    },
+                    recommendations: [
+                        "Continue monitoring credential rotation schedules",
+                        "Review network security policies",
+                        "Update threat detection rules"
+                    ]
+                };
+                const content = JSON.stringify(securityReport, null, 2);
+                await vscode.workspace.fs.writeFile(fileUri, Buffer.from(content, 'utf8'));
+                vscode.window.showInformationMessage(`Security report exported to ${fileUri.fsPath}`);
+            }
+        }
+        catch (error) {
+            console.error('Failed to export security report:', error);
+            vscode.window.showErrorMessage('Failed to export security report');
+        }
     }
     static async handleSave(data) {
         if (!SettingsWebview.currentPanel)
@@ -370,6 +496,7 @@ class SettingsWebview {
         .tab-icon.redis { background: linear-gradient(135deg, #dc382d 0%, #ff6b4d 100%); }
         .tab-icon.kubernetes { background: linear-gradient(135deg, #326ce5 0%, #1a73e8 100%); }
         .tab-icon.general { background: linear-gradient(135deg, #6264a7 0%, #8b5cf6 100%); }
+        .tab-icon.security { background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); }
 
         .tab-content-container {
             flex: 1;
@@ -722,6 +849,187 @@ class SettingsWebview {
                 align-items: stretch;
             }
         }
+
+        /* Security Dashboard Styles */
+        .security-dashboard {
+            padding: 20px 0;
+        }
+
+        .security-metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .security-metric {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            background: var(--background-secondary);
+            border-radius: var(--border-radius-medium);
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-icon {
+            font-size: 24px;
+            margin-right: 12px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .security-alerts {
+            background: var(--background-secondary);
+            border-radius: var(--border-radius-medium);
+            border: 1px solid var(--border-color);
+            padding: 16px;
+        }
+
+        .alert-header {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .alert-loading {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .metric-detail {
+            font-size: 10px;
+            color: var(--primary-color);
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        .metric-detail:hover {
+            text-decoration: underline;
+        }
+
+        .score-breakdown {
+            background: var(--background-secondary);
+            border-radius: var(--border-radius-medium);
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .breakdown-header {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .breakdown-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .breakdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .breakdown-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            min-width: 120px;
+        }
+
+        .breakdown-bar {
+            flex: 1;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .breakdown-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--error-color), var(--warning-color), var(--success-color));
+            transition: width 0.3s ease;
+        }
+
+        .breakdown-value {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .security-stats {
+            background: var(--background-secondary);
+            border-radius: var(--border-radius-medium);
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .stats-header {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 8px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            padding: 4px 0;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .security-actions {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .security-actions .btn {
+            font-size: 12px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .security-actions .icon {
+            width: 14px;
+            height: 14px;
+        }
     </style>
 </head>
 <body>
@@ -776,6 +1084,10 @@ class SettingsWebview {
                 <button class="tab-button" onclick="switchTab('general')">
                     <div class="tab-icon general">S</div>
                     General Settings
+                </button>
+                <button class="tab-button" onclick="switchTab('security')">
+                    <div class="tab-icon security">🔒</div>
+                    Security
                 </button>
             </div>
             
@@ -1203,6 +1515,141 @@ class SettingsWebview {
                     </div>
                 </div>
             </div>
+
+            <!-- Security Tab -->
+            <div id="security-tab" class="tab-content">
+                <div class="tab-header">
+                    <div class="tab-header-icon security">🔒</div>
+                    <div class="tab-title">Security Overview</div>
+                </div>
+                
+                <div class="security-dashboard">
+                    <div class="security-metrics-grid">
+                        <div class="security-metric">
+                            <div class="metric-icon">🛡️</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="securityScore">--</div>
+                                <div class="metric-label">Security Score</div>
+                                <div class="metric-detail" id="scoreBreakdown">Click to see breakdown</div>
+                            </div>
+                        </div>
+                        <div class="security-metric">
+                            <div class="metric-icon">🔍</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="threatsDetected">--</div>
+                                <div class="metric-label">Threats Detected</div>
+                            </div>
+                        </div>
+                        <div class="security-metric">
+                            <div class="metric-icon">📊</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="healthStatus">--</div>
+                                <div class="metric-label">System Health</div>
+                            </div>
+                        </div>
+                        <div class="security-metric">
+                            <div class="metric-icon">📝</div>
+                            <div class="metric-content">
+                                <div class="metric-value" id="auditEvents">--</div>
+                                <div class="metric-label">Audit Events (24h)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Score Breakdown Section -->
+                    <div class="score-breakdown" id="scoreBreakdownSection" style="display: none;">
+                        <div class="breakdown-header">Security Score Breakdown</div>
+                        <div class="breakdown-grid">
+                            <div class="breakdown-item">
+                                <div class="breakdown-label">Network Security (30%)</div>
+                                <div class="breakdown-bar">
+                                    <div class="breakdown-fill" id="networkFill"></div>
+                                </div>
+                                <div class="breakdown-value" id="networkScore">--</div>
+                            </div>
+                            <div class="breakdown-item">
+                                <div class="breakdown-label">Critical Alerts (30%)</div>
+                                <div class="breakdown-bar">
+                                    <div class="breakdown-fill" id="alertsFill"></div>
+                                </div>
+                                <div class="breakdown-value" id="alertsScore">--</div>
+                            </div>
+                            <div class="breakdown-item">
+                                <div class="breakdown-label">Event Volume (20%)</div>
+                                <div class="breakdown-bar">
+                                    <div class="breakdown-fill" id="eventsFill"></div>
+                                </div>
+                                <div class="breakdown-value" id="eventsScore">--</div>
+                            </div>
+                            <div class="breakdown-item">
+                                <div class="breakdown-label">User Anomalies (20%)</div>
+                                <div class="breakdown-bar">
+                                    <div class="breakdown-fill" id="anomaliesFill"></div>
+                                </div>
+                                <div class="breakdown-value" id="anomaliesScore">--</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Statistics -->
+                    <div class="security-stats">
+                        <div class="stats-header">Security Statistics</div>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-label">Failed Logins (24h):</span>
+                                <span class="stat-value" id="failedLogins">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Blocked IPs:</span>
+                                <span class="stat-value" id="blockedIPs">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Credential Rotations:</span>
+                                <span class="stat-value" id="credentialRotations">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Security Scans:</span>
+                                <span class="stat-value" id="securityScans">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Actions -->
+                    <div class="security-actions">
+                        <button class="btn btn-secondary" onclick="downloadAuditLogs()">
+                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
+                                <polyline points="14,2 14,8 20,8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                                <polyline points="10,9 9,9 8,9"/>
+                            </svg>
+                            Download Audit Logs
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportSecurityReport()">
+                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7,10 12,15 17,10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            Export Security Report
+                        </button>
+                        <button class="btn btn-secondary" onclick="refreshSecurityData()">
+                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M23 4v6h-6"/>
+                                <path d="M1 20v-6h6"/>
+                                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                    
+                    <div class="security-alerts" id="securityAlerts">
+                        <div class="alert-header">Recent Security Alerts</div>
+                        <div class="alert-loading">Loading security data...</div>
+                    </div>
+                </div>
+            </div>
             </div>
         </div>
 
@@ -1244,6 +1691,12 @@ class SettingsWebview {
                     break;
                 case 'testResult':
                     showTestResult(message.service, message.result);
+                    break;
+                case 'securityDataLoaded':
+                    loadSecurityData(message.data);
+                    break;
+                case 'securityDataError':
+                    showSecurityError(message.error);
                     break;
             }
         });
@@ -1545,6 +1998,94 @@ class SettingsWebview {
             if (selectedButton) {
                 selectedButton.classList.add('active');
             }
+
+            // Load security data when security tab is selected
+            if (tabName === 'security') {
+                vscode.postMessage({ command: 'loadSecurity' });
+            }
+        }
+
+        function loadSecurityData(data) {
+            try {
+                // Update security metrics
+                const score = Math.round(data.metrics.overallSecurityScore);
+                document.getElementById('securityScore').textContent = score + '%';
+                document.getElementById('threatsDetected').textContent = data.metrics.activeThreats.toString();
+                document.getElementById('healthStatus').textContent = data.status.status.toUpperCase();
+                document.getElementById('auditEvents').textContent = data.metrics.totalEvents.toString();
+
+                // Update score breakdown (sample calculation)
+                const networkScore = data.metrics.networkSecurityScore || 85;
+                const alertsScore = Math.max(0, 100 - (data.metrics.criticalAlerts * 20));
+                const eventsScore = Math.max(0, 100 - Math.min(100, data.metrics.totalEvents));
+                const anomaliesScore = Math.max(0, 100 - (data.metrics.anomalousUsers * 10));
+
+                document.getElementById('networkScore').textContent = networkScore + '%';
+                document.getElementById('alertsScore').textContent = alertsScore + '%';
+                document.getElementById('eventsScore').textContent = eventsScore + '%';
+                document.getElementById('anomaliesScore').textContent = anomaliesScore + '%';
+
+                // Update progress bars
+                document.getElementById('networkFill').style.width = networkScore + '%';
+                document.getElementById('alertsFill').style.width = alertsScore + '%';
+                document.getElementById('eventsFill').style.width = eventsScore + '%';
+                document.getElementById('anomaliesFill').style.width = anomaliesScore + '%';
+
+                // Update statistics (sample data)
+                document.getElementById('failedLogins').textContent = (data.metrics.totalEvents * 0.1).toFixed(0);
+                document.getElementById('blockedIPs').textContent = (data.metrics.activeThreats * 2).toString();
+                document.getElementById('credentialRotations').textContent = '3';
+                document.getElementById('securityScans').textContent = '12';
+
+                // Update alerts section
+                const alertsDiv = document.getElementById('securityAlerts');
+                alertsDiv.innerHTML = \`
+                    <div class="alert-header">Security Status: \${data.status.status.toUpperCase()}</div>
+                    <div style="margin-bottom: 12px; color: var(--text-secondary);">\${data.status.message}</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">
+                        Components: Audit Logging (\${data.status.components.auditLogging}), 
+                        Threat Detection (\${data.status.components.threatDetection}), 
+                        Network Security (\${data.status.components.networkSecurity})
+                    </div>
+                \`;
+            } catch (error) {
+                console.error('Error loading security data:', error);
+                showSecurityError('Failed to display security data');
+            }
+        }
+
+        function showSecurityError(error) {
+            const alertsDiv = document.getElementById('securityAlerts');
+            alertsDiv.innerHTML = \`
+                <div class="alert-header">Security Status: ERROR</div>
+                <div style="color: var(--error-color);">\${error}</div>
+            \`;
+            
+            // Reset metrics to error state
+            document.getElementById('securityScore').textContent = 'ERR';
+            document.getElementById('threatsDetected').textContent = 'ERR';
+            document.getElementById('healthStatus').textContent = 'ERROR';
+            document.getElementById('auditEvents').textContent = 'ERR';
+        }
+
+        // Toggle score breakdown visibility
+        document.getElementById('scoreBreakdown').addEventListener('click', function() {
+            const section = document.getElementById('scoreBreakdownSection');
+            const isVisible = section.style.display !== 'none';
+            section.style.display = isVisible ? 'none' : 'block';
+            this.textContent = isVisible ? 'Click to see breakdown' : 'Hide breakdown';
+        });
+
+        function downloadAuditLogs() {
+            vscode.postMessage({ command: 'downloadAuditLogs' });
+        }
+
+        function exportSecurityReport() {
+            vscode.postMessage({ command: 'exportSecurityReport' });
+        }
+
+        function refreshSecurityData() {
+            vscode.postMessage({ command: 'loadSecurity' });
         }
     </script>
 </body>

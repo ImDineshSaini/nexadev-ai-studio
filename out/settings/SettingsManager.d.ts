@@ -9,9 +9,21 @@ export declare class SettingsManager {
      */
     static getMongoDBConfig(): import('../types/ConfigTypes').MongoDBConfig | null;
     /**
-     * Set MongoDB configuration
+     * Set MongoDB configuration (legacy - for backward compatibility)
      */
     static setMongoDBConfig(config: Partial<import('../types/ConfigTypes').MongoDBConfig>, global?: boolean): Promise<void>;
+    /**
+     * Set secure MongoDB configuration with audit logging
+     */
+    static setSecureMongoDBConfig(config: import('../types/ConfigTypes').MongoDBConfig, userId?: string): Promise<ValidationResult>;
+    /**
+     * Get secure MongoDB configuration with audit logging
+     */
+    static getSecureMongoDBConfig(userId?: string): Promise<import('../types/ConfigTypes').MongoDBConfig | null>;
+    /**
+     * Clear legacy MongoDB configuration
+     */
+    private static clearLegacyMongoDBConfig;
     private static readonly EXTENSION_ID;
     private static _initialized;
     /**
@@ -91,13 +103,37 @@ export declare class SettingsManager {
      */
     static setGitHubConfig(config: Partial<GitHubConfig>, global?: boolean): Promise<void>;
     /**
-     * Set PostgreSQL configuration
+     * Set PostgreSQL configuration (legacy - for backward compatibility)
      */
     static setPostgreSQLConfig(config: Partial<PostgreSQLConfig>, global?: boolean): Promise<void>;
     /**
-     * Set Redis configuration
+     * Set secure PostgreSQL configuration with audit logging
+     */
+    static setSecurePostgreSQLConfig(config: PostgreSQLConfig, userId?: string): Promise<ValidationResult>;
+    /**
+     * Get secure PostgreSQL configuration with audit logging
+     */
+    static getSecurePostgreSQLConfig(userId?: string): Promise<PostgreSQLConfig | null>;
+    /**
+     * Clear legacy PostgreSQL configuration
+     */
+    private static clearLegacyPostgreSQLConfig;
+    /**
+     * Set Redis configuration (legacy - for backward compatibility)
      */
     static setRedisConfig(config: Partial<RedisConfig>, global?: boolean): Promise<void>;
+    /**
+     * Set secure Redis configuration with audit logging
+     */
+    static setSecureRedisConfig(config: RedisConfig, userId?: string): Promise<ValidationResult>;
+    /**
+     * Get secure Redis configuration with audit logging
+     */
+    static getSecureRedisConfig(userId?: string): Promise<RedisConfig | null>;
+    /**
+     * Clear legacy Redis configuration
+     */
+    private static clearLegacyRedisConfig;
     /**
      * Set Kubernetes configuration
      */
