@@ -14,7 +14,7 @@ NexaDev AI Studio is a comprehensive VS Code extension that enhances GitHub Copi
 - [Usage Examples](#usage-examples)
 - [Getting Started](#getting-started)
 - [Configuration](#configuration)
-- [Security Framework](#security-framework)
+- [Security](#security)
 - [Troubleshooting](#troubleshooting)
 - [Technical Specifications](#technical-specifications)
 
@@ -136,34 +136,11 @@ NexaDev AI Studio provides comprehensive integration with your development ecosy
 #kubernetes describe deployment web-server (or #kube describe deployment web-server)
 ```
 
-## Security Framework
+## Security
 
-NexaDev AI Studio implements enterprise-grade security with comprehensive protection for credentials, audit logging, and threat detection.
+NexaDev AI Studio implements enterprise-grade security with comprehensive credential protection, audit logging, and threat detection. All integrations are secured with AES-256-GCM encryption and support SOC 2 Type II and GDPR compliance.
 
-### Key Security Features
-
-- **Credential Encryption**: AES-256-GCM encryption with PBKDF2 key derivation
-- **Audit Logging**: Complete activity tracking with tamper-resistant storage
-- **Access Control**: Granular permissions with time restrictions and rate limiting
-- **Network Security**: TLS enforcement with certificate pinning and domain validation
-- **Threat Detection**: Real-time monitoring for brute force, privilege escalation, and data exfiltration
-- **AI Security**: Intelligent credential detection for tokens, API keys, and connection strings
-- **Compliance**: SOC 2 Type II and GDPR ready with zero trust architecture
-
-### Security Architecture
-
-| Layer | Components | Status |
-|-------|------------|--------|
-| **Foundation** | Credential encryption, audit logging, access control | Active |
-| **Advanced** | Network security, threat detection, health monitoring | Active |
-| **AI-Powered** | Credential detection, automated response | Active |
-
-### Compliance & Standards
-
-- **SOC 2 Type II**: Full compliance ready
-- **GDPR**: Complete data protection compliance
-- **Zero Trust**: Full architecture implementation
-- **Enterprise Security**: Complete security framework
+For detailed security information, see [SECURITY.md](SECURITY.md).
 
 ## Getting Started
 
@@ -171,129 +148,20 @@ NexaDev AI Studio implements enterprise-grade security with comprehensive protec
 
 1. Install NexaDev AI Studio from the VS Code Marketplace
 2. Restart VS Code to activate the extension
-3. Run the command `NexaDev AI Studio: Configure NexaDev AI Studio`
-4. Follow the configuration wizard for your services
-
-### Initial Setup
-
-1. **Service Configuration**: Configure your Jira, Confluence, and GitLab instances
-2. **Security Setup**: Security framework initializes automatically
-3. **Connection Testing**: Validate all connections using the built-in test functionality
-4. **Usage**: Start using natural language queries with your configured services
+3. Open Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`)
+4. Search for "NexaDev AI Studio: Configure" and follow the setup wizard
+5. Test connections and start using natural language queries in GitHub Copilot Chat
 
 ## Configuration
 
-### Service Configuration
+All services can be configured through the VS Code Command Palette:
 
-#### Jira Configuration
-```
-URL: https://your-company.atlassian.net
-Email: your-email@company.com
-API Token: Your Jira API token
-```
+1. Open Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`)
+2. Search for "NexaDev AI Studio: Configure"
+3. Follow the guided setup for each service
 
-#### Confluence Configuration
-```
-URL: https://your-company.atlassian.net
-Email: your-email@company.com
-API Token: Your Confluence API token
-Default Space: (Optional) Default space key
-```
+The configuration UI provides real-time connection testing and secure credential storage for all integrations.
 
-#### GitLab Configuration
-```
-URL: https://gitlab.com or your GitLab instance
-Token: Your GitLab personal access token
-```
-
-### Security Configuration
-
-Security settings are automatically configured with enterprise-grade defaults. Advanced users can customize:
-
-- Network security policies
-- Session management parameters
-- Threat detection sensitivity
-- Audit logging levels
-- Access control permissions
-
-## Getting Started
-
-### Installation
-
-1. Install NexaDev AI Studio from the VS Code Marketplace
-2. Restart VS Code to activate the extension
-3. Run the command `NexaDev AI Studio: Configure NexaDev AI Studio`
-4. Configure your required services using the professional settings interface
-
-### Quick Start
-
-1. **Open Settings**: Use the command palette and search for "NexaDev AI Studio: Configure"
-2. **Configure Services**: Add your database connections, Kubernetes context, and other integrations
-3. **Test Connections**: Use the built-in connection testing for each service
-4. **Start Using**: Begin making natural language queries in GitHub Copilot Chat
-
-## Configuration
-
-### Database Configuration
-
-#### MongoDB Setup
-```
-Connection URI: mongodb://localhost:27017
-Database Name: your_database_name
-Authentication: Optional username/password
-```
-
-#### PostgreSQL Setup
-```
-Host: localhost
-Port: 5432
-Database: your_database
-Username: your_username
-Password: your_password (optional)
-SSL Configuration: Optional certificates for secure connections
-```
-
-#### Redis Setup
-```
-Host: localhost
-Port: 6379
-Database: 0
-Password: Optional authentication
-Key Prefix: Optional namespace prefix
-SSL Configuration: Optional certificates for secure connections
-```
-
-### Infrastructure Configuration
-
-#### Kubernetes Setup
-```
-Default Namespace: Optional default namespace for operations
-kubectl Path: Optional custom path to kubectl binary
-Context: Optional specific Kubernetes context to use
-```
-
-### Project Management Configuration
-
-#### Jira Setup
-```
-URL: https://your-company.atlassian.net
-Email: your-email@company.com
-API Token: Your Jira API token
-```
-
-#### Confluence Setup
-```
-URL: https://your-company.atlassian.net
-Email: your-email@company.com
-API Token: Your Confluence API token
-Default Space: Optional default space key
-```
-
-#### GitLab Setup
-```
-URL: https://gitlab.com or your GitLab instance
-Token: Your GitLab personal access token
-```
 
 ## Troubleshooting
 
