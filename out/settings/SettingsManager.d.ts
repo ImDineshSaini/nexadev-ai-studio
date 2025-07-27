@@ -2,7 +2,7 @@
  * Get MongoDB configuration
  */
 import * as vscode from 'vscode';
-import { JiraConfig, ConfluenceConfig, GitLabConfig, GitHubConfig, GeneralConfig, NexadevConfig, ValidationResult } from '../types/ConfigTypes';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, GitHubConfig, GeneralConfig, NexadevConfig, ValidationResult, PostgreSQLConfig, RedisConfig, CopilotConfig, KubernetesConfig } from '../types/ConfigTypes';
 export declare class SettingsManager {
     /**
      * Get MongoDB configuration
@@ -43,6 +43,22 @@ export declare class SettingsManager {
      */
     static getGitHubConfig(): GitHubConfig | null;
     /**
+     * Get PostgreSQL configuration
+     */
+    static getPostgreSQLConfig(): PostgreSQLConfig | null;
+    /**
+     * Get Redis configuration
+     */
+    static getRedisConfig(): RedisConfig | null;
+    /**
+     * Get Copilot configuration
+     */
+    static getCopilotConfig(): CopilotConfig | null;
+    /**
+     * Get Kubernetes configuration
+     */
+    static getKubernetesConfig(): KubernetesConfig | null;
+    /**
      * Get general configuration
      */
     static getGeneralConfig(): GeneralConfig;
@@ -74,6 +90,18 @@ export declare class SettingsManager {
      * Set GitHub configuration
      */
     static setGitHubConfig(config: Partial<GitHubConfig>, global?: boolean): Promise<void>;
+    /**
+     * Set PostgreSQL configuration
+     */
+    static setPostgreSQLConfig(config: Partial<PostgreSQLConfig>, global?: boolean): Promise<void>;
+    /**
+     * Set Redis configuration
+     */
+    static setRedisConfig(config: Partial<RedisConfig>, global?: boolean): Promise<void>;
+    /**
+     * Set Kubernetes configuration
+     */
+    static setKubernetesConfig(config: Partial<KubernetesConfig>, global?: boolean): Promise<void>;
     /**
      * Set general configuration
      */

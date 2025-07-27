@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { SettingsManager } from '../settings/SettingsManager';
 import { ConfigValidator } from '../setup/ConfigValidator';
-import { JiraConfig, ConfluenceConfig, GitLabConfig, MongoDBConfig } from '../types/ConfigTypes';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, MongoDBConfig, PostgreSQLConfig, RedisConfig, KubernetesConfig } from '../types/ConfigTypes';
 
 export class SettingsWebview {
     private static currentPanel: vscode.WebviewPanel | undefined;
@@ -70,6 +70,9 @@ export class SettingsWebview {
             confluence: SettingsManager.getConfluenceConfig(),
             gitlab: SettingsManager.getGitLabConfig(),
             mongodb: SettingsManager.getMongoDBConfig(),
+            postgresql: SettingsManager.getPostgreSQLConfig(),
+            redis: SettingsManager.getRedisConfig(),
+            kubernetes: SettingsManager.getKubernetesConfig(),
             general: SettingsManager.getGeneralConfig()
         };
 
@@ -102,6 +105,21 @@ export class SettingsWebview {
             // Save MongoDB config
             if (data.mongodb) {
                 await SettingsManager.setMongoDBConfig(data.mongodb);
+            }
+
+            // Save PostgreSQL config
+            if (data.postgresql) {
+                await SettingsManager.setPostgreSQLConfig(data.postgresql);
+            }
+
+            // Save Redis config
+            if (data.redis) {
+                await SettingsManager.setRedisConfig(data.redis);
+            }
+
+            // Save Kubernetes config
+            if (data.kubernetes) {
+                await SettingsManager.setKubernetesConfig(data.kubernetes);
             }
 
             // Save general config
@@ -145,6 +163,15 @@ export class SettingsWebview {
                     break;
                 case 'mongodb':
                     result = await ConfigValidator.testMongoDBConnection(data);
+                    break;
+                case 'postgresql':
+                    result = await ConfigValidator.testPostgreSQLConnection(data as PostgreSQLConfig);
+                    break;
+                case 'redis':
+                    result = await ConfigValidator.testRedisConnection(data as RedisConfig);
+                    break;
+                case 'kubernetes':
+                    result = await ConfigValidator.testKubernetesConnection(data as KubernetesConfig);
                     break;
                 default:
                     result = { success: false, message: 'Unknown service', details: '' };
@@ -278,44 +305,54 @@ export class SettingsWebview {
             font-weight: 400;
         }
 
-        /* Tabs */
+        /* Tabs - Sidebar Layout */
         .tabs-container {
-            margin-bottom: 32px;
+            display: flex;
+            gap: 0;
+            height: calc(100vh - 200px);
+            min-height: 600px;
         }
 
         .tab-navigation {
+            width: 240px;
+            background: var(--background-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-large) 0 0 var(--border-radius-large);
+            padding: 16px 0;
             display: flex;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 24px;
-            overflow-x: auto;
+            flex-direction: column;
+            overflow-y: auto;
         }
 
         .tab-button {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 12px;
             padding: 12px 20px;
+            margin: 2px 8px;
             border: none;
             background: none;
             color: var(--text-secondary);
             font-size: 14px;
             font-weight: 500;
             cursor: pointer;
-            border-bottom: 3px solid transparent;
+            border-radius: var(--border-radius-medium);
             transition: all 0.2s ease;
             white-space: nowrap;
             font-family: inherit;
+            text-align: left;
+            width: calc(100% - 16px);
         }
 
         .tab-button:hover {
             color: var(--text-primary);
-            background: rgba(0, 120, 212, 0.05);
+            background: rgba(0, 120, 212, 0.08);
         }
 
         .tab-button.active {
             color: var(--primary-color);
-            border-bottom-color: var(--primary-color);
-            background: rgba(0, 120, 212, 0.05);
+            background: rgba(0, 120, 212, 0.12);
+            font-weight: 600;
         }
 
         .tab-icon {
@@ -334,15 +371,25 @@ export class SettingsWebview {
         .tab-icon.jira { background: linear-gradient(135deg, #0052cc 0%, #2684ff 100%); }
         .tab-icon.confluence { background: linear-gradient(135deg, #172b4d 0%, #0052cc 100%); }
         .tab-icon.gitlab { background: linear-gradient(135deg, #fc6d26 0%, #fca326 100%); }
+        .tab-icon.mongodb { background: linear-gradient(135deg, #13aa52 0%, #4caf50 100%); }
+        .tab-icon.postgresql { background: linear-gradient(135deg, #336791 0%, #4e7ba7 100%); }
+        .tab-icon.redis { background: linear-gradient(135deg, #dc382d 0%, #ff6b4d 100%); }
+        .tab-icon.kubernetes { background: linear-gradient(135deg, #326ce5 0%, #1a73e8 100%); }
         .tab-icon.general { background: linear-gradient(135deg, #6264a7 0%, #8b5cf6 100%); }
+
+        .tab-content-container {
+            flex: 1;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-left: none;
+            border-radius: 0 var(--border-radius-large) var(--border-radius-large) 0;
+            overflow-y: auto;
+        }
 
         .tab-content {
             display: none;
-            background: var(--surface-color);
-            border: 1px solid var(--border-color);
-            border-radius: var(--border-radius-large);
             padding: 32px;
-            box-shadow: var(--shadow-light);
+            height: 100%;
         }
 
         .tab-content.active {
@@ -373,6 +420,10 @@ export class SettingsWebview {
         .tab-header-icon.jira { background: linear-gradient(135deg, #0052cc 0%, #2684ff 100%); }
         .tab-header-icon.confluence { background: linear-gradient(135deg, #172b4d 0%, #0052cc 100%); }
         .tab-header-icon.gitlab { background: linear-gradient(135deg, #fc6d26 0%, #fca326 100%); }
+        .tab-header-icon.mongodb { background: linear-gradient(135deg, #13aa52 0%, #4caf50 100%); }
+        .tab-header-icon.postgresql { background: linear-gradient(135deg, #336791 0%, #4e7ba7 100%); }
+        .tab-header-icon.redis { background: linear-gradient(135deg, #dc382d 0%, #ff6b4d 100%); }
+        .tab-header-icon.kubernetes { background: linear-gradient(135deg, #326ce5 0%, #1a73e8 100%); }
         .tab-header-icon.general { background: linear-gradient(135deg, #6264a7 0%, #8b5cf6 100%); }
 
         .tab-title {
@@ -628,10 +679,21 @@ export class SettingsWebview {
         /* Responsive Design */
         @media (max-width: 768px) {
             .main-container {
-                padding: 24px 16px;
+                padding: 16px 8px;
+            }
+            
+            .tabs-container {
+                flex-direction: column;
+                height: auto;
+                min-height: auto;
             }
             
             .tab-navigation {
+                width: 100%;
+                flex-direction: row;
+                border-radius: var(--border-radius-large) var(--border-radius-large) 0 0;
+                border-bottom: 1px solid var(--border-color);
+                padding: 8px;
                 overflow-x: auto;
                 scrollbar-width: none;
                 -ms-overflow-style: none;
@@ -639,6 +701,17 @@ export class SettingsWebview {
             
             .tab-navigation::-webkit-scrollbar {
                 display: none;
+            }
+            
+            .tab-button {
+                width: auto;
+                margin: 2px;
+                min-width: 120px;
+            }
+            
+            .tab-content-container {
+                border-left: 1px solid var(--border-color);
+                border-radius: 0 0 var(--border-radius-large) var(--border-radius-large);
             }
             
             .tab-content {
@@ -691,18 +764,33 @@ export class SettingsWebview {
                     GitLab
                 </button>
                 <button class="tab-button" onclick="switchTab('mongodb')">
-                    <div class="tab-icon" style="background: linear-gradient(135deg, #13aa52 0%, #4caf50 100%);">M</div>
+                    <div class="tab-icon mongodb">M</div>
                     MongoDB
+                </button>
+                <button class="tab-button" onclick="switchTab('postgresql')">
+                    <div class="tab-icon postgresql">P</div>
+                    PostgreSQL
+                </button>
+                <button class="tab-button" onclick="switchTab('redis')">
+                    <div class="tab-icon redis">R</div>
+                    Redis
+                </button>
+                <button class="tab-button" onclick="switchTab('kubernetes')">
+                    <div class="tab-icon kubernetes">K</div>
+                    Kubernetes
                 </button>
                 <button class="tab-button" onclick="switchTab('general')">
                     <div class="tab-icon general">S</div>
                     General Settings
                 </button>
             </div>
+            
+            <!-- Tab Content Container -->
+            <div class="tab-content-container">
             <!-- MongoDB Tab -->
             <div id="mongodb-tab" class="tab-content">
                 <div class="tab-header">
-                    <div class="tab-header-icon" style="background: linear-gradient(135deg, #13aa52 0%, #4caf50 100%);">M</div>
+                    <div class="tab-header-icon mongodb">M</div>
                     <div class="tab-title">MongoDB Configuration</div>
                 </div>
                 <div class="form-row single">
@@ -740,6 +828,218 @@ export class SettingsWebview {
                     </button>
                 </div>
                 <div id="mongodbTestResult" class="test-result"></div>
+            </div>
+
+            <!-- PostgreSQL Tab -->
+            <div id="postgresql-tab" class="tab-content">
+                <div class="tab-header">
+                    <div class="tab-header-icon postgresql">P</div>
+                    <div class="tab-title">PostgreSQL Configuration</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlHost">Host <span class="required">*</span></label>
+                        <input type="text" id="postgresqlHost" class="form-input" placeholder="localhost">
+                        <div class="form-help">PostgreSQL server hostname or IP address</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlPort">Port</label>
+                        <input type="number" id="postgresqlPort" class="form-input" placeholder="5432" value="5432">
+                        <div class="form-help">PostgreSQL server port (default 5432)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlDatabase">Database <span class="required">*</span></label>
+                        <input type="text" id="postgresqlDatabase" class="form-input" placeholder="mydb">
+                        <div class="form-help">Database name to connect to</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlSchema">Schema</label>
+                        <input type="text" id="postgresqlSchema" class="form-input" placeholder="public">
+                        <div class="form-help">Default schema (optional, defaults to public)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlUsername">Username <span class="required">*</span></label>
+                        <input type="text" id="postgresqlUsername" class="form-input" placeholder="postgres">
+                        <div class="form-help">PostgreSQL username</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlPassword">Password</label>
+                        <input type="password" id="postgresqlPassword" class="form-input" placeholder="Optional">
+                        <div class="form-help">PostgreSQL password (optional)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="postgresqlSslEnabled">
+                            <label for="postgresqlSslEnabled">Enable SSL</label>
+                        </div>
+                        <div class="form-help">Enable SSL/TLS encrypted connection</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="postgresqlSslRejectUnauthorized" checked>
+                            <label for="postgresqlSslRejectUnauthorized">Reject Unauthorized SSL</label>
+                        </div>
+                        <div class="form-help">Reject self-signed certificates (recommended)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlSslCa">SSL CA Certificate</label>
+                        <input type="text" id="postgresqlSslCa" class="form-input" placeholder="-----BEGIN CERTIFICATE-----">
+                        <div class="form-help">SSL Certificate Authority certificate (optional)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlSslCert">SSL Client Certificate</label>
+                        <input type="text" id="postgresqlSslCert" class="form-input" placeholder="-----BEGIN CERTIFICATE-----">
+                        <div class="form-help">SSL client certificate (optional)</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="postgresqlSslKey">SSL Client Key</label>
+                        <input type="text" id="postgresqlSslKey" class="form-input" placeholder="-----BEGIN PRIVATE KEY-----">
+                        <div class="form-help">SSL client private key (optional)</div>
+                    </div>
+                </div>
+                <div class="tab-actions">
+                    <button class="btn btn-secondary" onclick="testConnection('postgresql')">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Test Connection
+                    </button>
+                </div>
+                <div id="postgresqlTestResult" class="test-result"></div>
+            </div>
+
+            <!-- Redis Tab -->
+            <div id="redis-tab" class="tab-content">
+                <div class="tab-header">
+                    <div class="tab-header-icon redis">R</div>
+                    <div class="tab-title">Redis Configuration</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="redisHost">Host <span class="required">*</span></label>
+                        <input type="text" id="redisHost" class="form-input" placeholder="localhost">
+                        <div class="form-help">Redis server hostname or IP address</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="redisPort">Port</label>
+                        <input type="number" id="redisPort" class="form-input" placeholder="6379" value="6379">
+                        <div class="form-help">Redis server port (default 6379)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="redisDatabase">Database</label>
+                        <input type="number" id="redisDatabase" class="form-input" placeholder="0" value="0" min="0" max="15">
+                        <div class="form-help">Redis database number (0-15)</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="redisPassword">Password</label>
+                        <input type="password" id="redisPassword" class="form-input" placeholder="Optional">
+                        <div class="form-help">Redis password (if AUTH is enabled)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="redisKeyPrefix">Key Prefix</label>
+                        <input type="text" id="redisKeyPrefix" class="form-input" placeholder="app:">
+                        <div class="form-help">Optional prefix for all keys (useful for multi-tenant apps)</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="redisConnectionTimeout">Connection Timeout (ms)</label>
+                        <input type="number" id="redisConnectionTimeout" class="form-input" placeholder="30000" value="30000">
+                        <div class="form-help">Connection timeout in milliseconds</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="redisSslEnabled">
+                            <label for="redisSslEnabled">Enable SSL</label>
+                        </div>
+                        <div class="form-help">Enable SSL/TLS encrypted connection</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="redisSslRejectUnauthorized" checked>
+                            <label for="redisSslRejectUnauthorized">Reject Unauthorized SSL</label>
+                        </div>
+                        <div class="form-help">Reject self-signed certificates (recommended)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="redisSslCa">SSL CA Certificate</label>
+                        <input type="text" id="redisSslCa" class="form-input" placeholder="-----BEGIN CERTIFICATE-----">
+                        <div class="form-help">SSL Certificate Authority certificate (optional)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="redisSslCert">SSL Client Certificate</label>
+                        <input type="text" id="redisSslCert" class="form-input" placeholder="-----BEGIN CERTIFICATE-----">
+                        <div class="form-help">SSL client certificate (optional)</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="redisSslKey">SSL Client Key</label>
+                        <input type="text" id="redisSslKey" class="form-input" placeholder="-----BEGIN PRIVATE KEY-----">
+                        <div class="form-help">SSL client private key (optional)</div>
+                    </div>
+                </div>
+                <div class="tab-actions">
+                    <button class="btn btn-secondary" onclick="testConnection('redis')">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Test Connection
+                    </button>
+                </div>
+                <div id="redisTestResult" class="test-result"></div>
+            </div>
+
+            <!-- Kubernetes Tab -->
+            <div id="kubernetes-tab" class="tab-content">
+                <div class="tab-header">
+                    <div class="tab-header-icon kubernetes">K</div>
+                    <div class="tab-title">Kubernetes Configuration</div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label class="form-label" for="kubernetesDefaultNamespace">Default Namespace</label>
+                        <input type="text" id="kubernetesDefaultNamespace" class="form-input" placeholder="default">
+                        <div class="form-help">Default namespace for kubectl operations (optional)</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="kubernetesKubectlPath">kubectl Path</label>
+                        <input type="text" id="kubernetesKubectlPath" class="form-input" placeholder="/usr/local/bin/kubectl">
+                        <div class="form-help">Path to kubectl binary (optional, auto-detected if not specified)</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="kubernetesContext">Context</label>
+                        <input type="text" id="kubernetesContext" class="form-input" placeholder="current context">
+                        <div class="form-help">Kubernetes context to use (optional, uses current context if not specified)</div>
+                    </div>
+                </div>
+                <div class="tab-actions">
+                    <button class="btn btn-secondary" onclick="testConnection('kubernetes')">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Test Connection
+                    </button>
+                </div>
+                <div id="kubernetesTestResult" class="test-result"></div>
             </div>
 
             <!-- Jira Tab -->
@@ -909,6 +1209,7 @@ export class SettingsWebview {
                     </div>
                 </div>
             </div>
+            </div>
         </div>
 
         <!-- Main Actions -->
@@ -975,6 +1276,51 @@ export class SettingsWebview {
                 document.getElementById('gitlabToken').value = config.gitlab.token || '';
             }
 
+            // Load MongoDB config
+            if (config.mongodb) {
+                document.getElementById('mongodbUri').value = config.mongodb.uri || '';
+                document.getElementById('mongodbDbName').value = config.mongodb.dbName || '';
+                document.getElementById('mongodbUser').value = config.mongodb.user || '';
+                document.getElementById('mongodbPassword').value = config.mongodb.password || '';
+            }
+
+            // Load PostgreSQL config
+            if (config.postgresql) {
+                document.getElementById('postgresqlHost').value = config.postgresql.host || '';
+                document.getElementById('postgresqlPort').value = config.postgresql.port || 5432;
+                document.getElementById('postgresqlDatabase').value = config.postgresql.database || '';
+                document.getElementById('postgresqlSchema').value = config.postgresql.schema || 'public';
+                document.getElementById('postgresqlUsername').value = config.postgresql.username || '';
+                document.getElementById('postgresqlPassword').value = config.postgresql.password || '';
+                document.getElementById('postgresqlSslEnabled').checked = config.postgresql.ssl?.enabled || false;
+                document.getElementById('postgresqlSslRejectUnauthorized').checked = config.postgresql.ssl?.rejectUnauthorized !== false;
+                document.getElementById('postgresqlSslCa').value = config.postgresql.ssl?.ca || '';
+                document.getElementById('postgresqlSslCert').value = config.postgresql.ssl?.cert || '';
+                document.getElementById('postgresqlSslKey').value = config.postgresql.ssl?.key || '';
+            }
+
+            // Load Redis config
+            if (config.redis) {
+                document.getElementById('redisHost').value = config.redis.host || '';
+                document.getElementById('redisPort').value = config.redis.port || 6379;
+                document.getElementById('redisDatabase').value = config.redis.database || 0;
+                document.getElementById('redisPassword').value = config.redis.password || '';
+                document.getElementById('redisKeyPrefix').value = config.redis.keyPrefix || '';
+                document.getElementById('redisConnectionTimeout').value = config.redis.connectionTimeout || 30000;
+                document.getElementById('redisSslEnabled').checked = config.redis.ssl?.enabled || false;
+                document.getElementById('redisSslRejectUnauthorized').checked = config.redis.ssl?.rejectUnauthorized !== false;
+                document.getElementById('redisSslCa').value = config.redis.ssl?.ca || '';
+                document.getElementById('redisSslCert').value = config.redis.ssl?.cert || '';
+                document.getElementById('redisSslKey').value = config.redis.ssl?.key || '';
+            }
+
+            // Load Kubernetes config
+            if (config.kubernetes) {
+                document.getElementById('kubernetesDefaultNamespace').value = config.kubernetes.defaultNamespace || '';
+                document.getElementById('kubernetesKubectlPath').value = config.kubernetes.kubectlPath || '';
+                document.getElementById('kubernetesContext').value = config.kubernetes.context || '';
+            }
+
             // Load general config
             if (config.general) {
                 document.getElementById('enableLogging').checked = config.general.enableLogging;
@@ -999,6 +1345,47 @@ export class SettingsWebview {
                     url: document.getElementById('gitlabUrl').value.trim(),
                     token: document.getElementById('gitlabToken').value.trim()
                 },
+                mongodb: {
+                    uri: document.getElementById('mongodbUri').value.trim(),
+                    dbName: document.getElementById('mongodbDbName').value.trim(),
+                    user: document.getElementById('mongodbUser').value.trim(),
+                    password: document.getElementById('mongodbPassword').value.trim()
+                },
+                postgresql: {
+                    host: document.getElementById('postgresqlHost').value.trim(),
+                    port: parseInt(document.getElementById('postgresqlPort').value) || 5432,
+                    database: document.getElementById('postgresqlDatabase').value.trim(),
+                    schema: document.getElementById('postgresqlSchema').value.trim() || 'public',
+                    username: document.getElementById('postgresqlUsername').value.trim(),
+                    password: document.getElementById('postgresqlPassword').value.trim(),
+                    ssl: {
+                        enabled: document.getElementById('postgresqlSslEnabled').checked,
+                        rejectUnauthorized: document.getElementById('postgresqlSslRejectUnauthorized').checked,
+                        ca: document.getElementById('postgresqlSslCa').value.trim() || undefined,
+                        cert: document.getElementById('postgresqlSslCert').value.trim() || undefined,
+                        key: document.getElementById('postgresqlSslKey').value.trim() || undefined
+                    }
+                },
+                redis: {
+                    host: document.getElementById('redisHost').value.trim(),
+                    port: parseInt(document.getElementById('redisPort').value) || 6379,
+                    database: parseInt(document.getElementById('redisDatabase').value) || 0,
+                    password: document.getElementById('redisPassword').value.trim() || undefined,
+                    keyPrefix: document.getElementById('redisKeyPrefix').value.trim() || undefined,
+                    connectionTimeout: parseInt(document.getElementById('redisConnectionTimeout').value) || 30000,
+                    ssl: {
+                        enabled: document.getElementById('redisSslEnabled').checked,
+                        rejectUnauthorized: document.getElementById('redisSslRejectUnauthorized').checked,
+                        ca: document.getElementById('redisSslCa').value.trim() || undefined,
+                        cert: document.getElementById('redisSslCert').value.trim() || undefined,
+                        key: document.getElementById('redisSslKey').value.trim() || undefined
+                    }
+                },
+                kubernetes: {
+                    defaultNamespace: document.getElementById('kubernetesDefaultNamespace').value.trim() || undefined,
+                    kubectlPath: document.getElementById('kubernetesKubectlPath').value.trim() || undefined,
+                    context: document.getElementById('kubernetesContext').value.trim() || undefined
+                },
                 general: {
                     enableLogging: document.getElementById('enableLogging').checked,
                     cacheTimeout: parseInt(document.getElementById('cacheTimeout').value) || 300
@@ -1014,6 +1401,18 @@ export class SettingsWebview {
             }
             if (!data.gitlab.url && !data.gitlab.token) {
                 delete data.gitlab;
+            }
+            if (!data.mongodb.uri && !data.mongodb.dbName) {
+                delete data.mongodb;
+            }
+            if (!data.postgresql.host && !data.postgresql.database && !data.postgresql.username) {
+                delete data.postgresql;
+            }
+            if (!data.redis.host) {
+                delete data.redis;
+            }
+            if (!data.kubernetes.defaultNamespace && !data.kubernetes.kubectlPath && !data.kubernetes.context) {
+                delete data.kubernetes;
             }
 
             vscode.postMessage({ command: 'save', data: data });
@@ -1043,6 +1442,41 @@ export class SettingsWebview {
                     data.user = document.getElementById('mongodbUser').value.trim();
                     data.password = document.getElementById('mongodbPassword').value.trim();
                     break;
+                case 'postgresql':
+                    data.host = document.getElementById('postgresqlHost').value.trim();
+                    data.port = parseInt(document.getElementById('postgresqlPort').value) || 5432;
+                    data.database = document.getElementById('postgresqlDatabase').value.trim();
+                    data.schema = document.getElementById('postgresqlSchema').value.trim() || 'public';
+                    data.username = document.getElementById('postgresqlUsername').value.trim();
+                    data.password = document.getElementById('postgresqlPassword').value.trim();
+                    data.ssl = {
+                        enabled: document.getElementById('postgresqlSslEnabled').checked,
+                        rejectUnauthorized: document.getElementById('postgresqlSslRejectUnauthorized').checked,
+                        ca: document.getElementById('postgresqlSslCa').value.trim() || undefined,
+                        cert: document.getElementById('postgresqlSslCert').value.trim() || undefined,
+                        key: document.getElementById('postgresqlSslKey').value.trim() || undefined
+                    };
+                    break;
+                case 'redis':
+                    data.host = document.getElementById('redisHost').value.trim();
+                    data.port = parseInt(document.getElementById('redisPort').value) || 6379;
+                    data.database = parseInt(document.getElementById('redisDatabase').value) || 0;
+                    data.password = document.getElementById('redisPassword').value.trim() || undefined;
+                    data.keyPrefix = document.getElementById('redisKeyPrefix').value.trim() || undefined;
+                    data.connectionTimeout = parseInt(document.getElementById('redisConnectionTimeout').value) || 30000;
+                    data.ssl = {
+                        enabled: document.getElementById('redisSslEnabled').checked,
+                        rejectUnauthorized: document.getElementById('redisSslRejectUnauthorized').checked,
+                        ca: document.getElementById('redisSslCa').value.trim() || undefined,
+                        cert: document.getElementById('redisSslCert').value.trim() || undefined,
+                        key: document.getElementById('redisSslKey').value.trim() || undefined
+                    };
+                    break;
+                case 'kubernetes':
+                    data.defaultNamespace = document.getElementById('kubernetesDefaultNamespace').value.trim() || undefined;
+                    data.kubectlPath = document.getElementById('kubernetesKubectlPath').value.trim() || undefined;
+                    data.context = document.getElementById('kubernetesContext').value.trim() || undefined;
+                    break;
             }
 
             vscode.postMessage({ command: 'test', service: service, data: data });
@@ -1058,6 +1492,10 @@ export class SettingsWebview {
             testConnection('jira');
             testConnection('confluence');
             testConnection('gitlab');
+            testConnection('mongodb');
+            testConnection('postgresql');
+            testConnection('redis');
+            testConnection('kubernetes');
         }
 
         function openTokenPage(service, url) {

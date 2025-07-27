@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { SetupCommands } from './commands/SetupCommands';
 import { SettingsManager } from './settings/SettingsManager';
-import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, InnerSourceTool, GitHubTool, MongoDBTool } from './copilot';
+import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, InnerSourceTool, GitHubTool, MongoDBTool, PostgreSQLTool, RedisTool, KubernetesTool, KubeTool } from './copilot';
 
 let toolRegistry: ToolRegistry;
 
@@ -39,7 +39,7 @@ export async function activate(context: vscode.ExtensionContext) {
     // Show activation message if configuration is ready
     if (SettingsManager.isConfigurationReady()) {
         vscode.window.showInformationMessage(
-            '🚀 NexaDev AI Studio is ready! Try @jira, @confluence, @gitlab, @github, or @innersource in Copilot Chat.',
+            '🚀 NexaDev AI Studio is ready! Try @jira, @confluence, @gitlab, @github, @mongodb, @postgresql, @redis, @kubernetes, or @kube in Copilot Chat.',
             'Open Copilot Chat'
         ).then(selection => {
             if (selection === 'Open Copilot Chat') {
@@ -75,6 +75,22 @@ async function registerCopilotTools(): Promise<void> {
         {
             tool: new MongoDBTool(),
             config: { priority: 4, timeout: 20000, cacheEnabled: false, cacheTtl: 0 }
+        },
+        {
+            tool: new PostgreSQLTool(),
+            config: { priority: 4, timeout: 30000, cacheEnabled: true, cacheTtl: 300000 }
+        },
+        {
+            tool: new RedisTool(),
+            config: { priority: 4, timeout: 15000, cacheEnabled: false, cacheTtl: 0 }
+        },
+        {
+            tool: new KubernetesTool(),
+            config: { priority: 4, timeout: 30000, cacheEnabled: false, cacheTtl: 0 }
+        },
+        {
+            tool: new KubeTool(),
+            config: { priority: 4, timeout: 30000, cacheEnabled: false, cacheTtl: 0 }
         }
     ];
 

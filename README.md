@@ -1,171 +1,169 @@
 # NexaDev AI Studio
 
-**Next-Generation AI Developer Intelligence Platform**
+**Enterprise AI Developer Intelligence Platform**
 
 *Author: Dinesh Saini*
 
 ---
 
-NexaDev AI Studio is a comprehensive VS Code extension that enhances GitHub Copilot with intelligent integrations across your development ecosystem. Connect Jira, Confluence, GitLab, and more to provide context-aware AI assistance for your development workflow.
+NexaDev AI Studio is a comprehensive VS Code extension that enhances GitHub Copilot with intelligent integrations across your development ecosystem. Connect with your databases, infrastructure, project management tools, and documentation platforms to provide context-aware AI assistance for your complete development workflow.
 
 ## Table of Contents
 
-- [Core Features](#core-features)
 - [Supported Integrations](#supported-integrations)
-- [Security Framework](#security-framework)
+- [Usage Examples](#usage-examples)
 - [Getting Started](#getting-started)
 - [Configuration](#configuration)
-- [Usage Examples](#usage-examples)
+- [Security Framework](#security-framework)
 - [Troubleshooting](#troubleshooting)
 - [Technical Specifications](#technical-specifications)
 
-## Core Features
-
-### Enhanced Copilot Integration
-- **Natural Language Queries**: Ask questions in plain English
-- **Smart Context Retrieval**: Automatically pull relevant information based on your queries
-- **Source Attribution**: Proper linking back to original sources with direct navigation
-- **Real-time Search**: Instant access to your development ecosystem data
-
-### Professional Configuration Interface
-- **Tabbed Organization**: Clean, organized tabs for each service configuration
-- **Full-Width URL Fields**: Optimal visibility for long instance URLs
-- **Real-time Connection Testing**: Validate credentials instantly with detailed feedback
-- **Enterprise-Grade Design**: Professional interface matching modern standards
-- **Responsive Layout**: Works perfectly on any screen size
-
 ## Supported Integrations
 
-| Service | Command Syntax | Capabilities |
-|---------|---------------|--------------|
-| **Jira** | `#jira` | Issue search, sprint management, project tracking, epic management |
-| **Confluence** | `#confluence` | Documentation search, page access, knowledge base queries |
-| **GitLab** | `#gitlab` | Repository insights, pipeline status, merge request tracking |
+NexaDev AI Studio provides comprehensive integration with your development ecosystem through natural language commands. All integrations work seamlessly with GitHub Copilot using hashtag commands.
+
+### Project Management & Documentation
+
+| Service | Command | Capabilities |
+|---------|---------|--------------|
+| **Jira** | `#jira` | Issue management, sprint tracking, project insights, team collaboration |
+| **Confluence** | `#confluence` | Documentation search, knowledge base queries, content discovery |
+| **GitLab** | `#gitlab` | Repository management, pipeline monitoring, merge request tracking |
+
+### Database & Data Management
+
+| Service | Command | Capabilities |
+|---------|---------|--------------|
+| **MongoDB** | `#mongodb` | Document queries, collection management, database operations |
+| **PostgreSQL** | `#postgresql` | SQL queries, table operations, database schema exploration |
+| **Redis** | `#redis` | Cache management, key-value operations, performance monitoring |
+
+### Infrastructure & Operations
+
+| Service | Command | Capabilities |
+|---------|---------|--------------|
+| **Kubernetes** | `#kubernetes` or `#kube` | Cluster management, pod monitoring, resource operations, log analysis |
 
 ### Integration Details
 
-#### Jira Integration
-- Issue management and discovery
-- Sprint and project insights
-- Development workflow integration
-- Team collaboration tracking
-- Real-time status updates
+#### Project Management Tools
+- **Jira**: Complete issue lifecycle management, sprint planning, and team collaboration
+- **Confluence**: Enterprise documentation discovery and knowledge management
+- **GitLab**: Full repository operations, CI/CD pipeline monitoring, and code review workflow
 
-#### Confluence Integration
-- Documentation discovery across all spaces
-- Knowledge base queries
-- Content access and navigation
-- Team collaboration pages
-- Meeting notes and procedures
+#### Database Platforms
+- **MongoDB**: NoSQL document operations with collection and index management
+- **PostgreSQL**: Advanced SQL operations with SSL support and schema exploration
+- **Redis**: High-performance caching with key management and real-time monitoring
 
-#### GitLab Integration
-- Repository and project management
-- Pipeline and CI/CD insights
-- Merge request tracking
-- Code review integration
-- Development metrics
+#### Infrastructure Management
+- **Kubernetes**: Container orchestration management with kubectl integration, supports custom contexts and namespaces
+
+## Usage Examples
+
+### Project Management & Documentation
+
+#### Jira Operations
+```
+#jira find authentication bugs in the last sprint
+#jira search payment gateway issues assigned to me
+#jira show all critical bugs in the mobile app
+#jira show me issue PROJ-123 with all comments
+#jira what's the current status of ABC-456
+#jira show me all issues in the current sprint
+#jira find completed tasks from last week
+```
+
+#### Confluence Documentation
+```
+#confluence find API authentication documentation
+#confluence search for deployment procedures
+#confluence show me onboarding guides for new developers
+#confluence search "security policies" in DEVOPS space
+#confluence how do we handle user sessions
+#confluence what's our coding standards document
+```
+
+#### GitLab Repository Management
+```
+#gitlab show me recent merge requests
+#gitlab find issues in the authentication module
+#gitlab what's the status of pipeline for main branch
+#gitlab show me code review comments for MR 123
+#gitlab show me project statistics
+#gitlab find recent commits by author
+```
+
+### Database Operations
+
+#### MongoDB Document Management
+```
+#mongodb find users with role admin
+#mongodb show collections in production database
+#mongodb get document by id 507f1f77bcf86cd799439011
+#mongodb count documents in users collection
+#mongodb show indexes on products collection
+```
+
+#### PostgreSQL Database Operations
+```
+#postgresql show all tables in public schema
+#postgresql describe table users
+#postgresql select active users from last 30 days
+#postgresql show database connections and performance
+#postgresql explain query performance for complex joins
+```
+
+#### Redis Cache Management
+```
+#redis get user session data for key user:123
+#redis show all keys matching pattern user:*
+#redis get server statistics and memory usage
+#redis set cache value with TTL
+#redis monitor key expiration and performance
+```
+
+### Infrastructure Management
+
+#### Kubernetes Cluster Operations
+```
+#kubernetes get pods in default namespace (or #kube get pods)
+#kubernetes describe pod nginx-deployment-abc123 (or #kube describe pod nginx-deployment-abc123)
+#kubernetes logs application-pod lines 100 (or #kube logs application-pod lines 100)
+#kubernetes get services in kube-system namespace (or #kube get services in kube-system namespace)
+#kubernetes show cluster info and node status (or #kube show cluster info)
+#kubernetes get namespaces (or #kube get namespaces)
+#kubernetes describe deployment web-server (or #kube describe deployment web-server)
+```
 
 ## Security Framework
 
-NexaDev AI Studio implements a comprehensive three-phase security architecture designed for enterprise environments.
+NexaDev AI Studio implements enterprise-grade security with comprehensive protection for credentials, audit logging, and threat detection.
 
-### Security Architecture Overview
+### Key Security Features
 
-| Phase | Focus Area | Status | Key Components |
-|-------|------------|--------|----------------|
-| **Phase 1** | Foundation Security | Available | Credential encryption, audit logging, access control |
-| **Phase 2** | Advanced Security | Available | Network security, threat detection, health monitoring |
-| **Phase 3** | AI-Powered Security | Available | Credential detection, automated response |
+- **Credential Encryption**: AES-256-GCM encryption with PBKDF2 key derivation
+- **Audit Logging**: Complete activity tracking with tamper-resistant storage
+- **Access Control**: Granular permissions with time restrictions and rate limiting
+- **Network Security**: TLS enforcement with certificate pinning and domain validation
+- **Threat Detection**: Real-time monitoring for brute force, privilege escalation, and data exfiltration
+- **AI Security**: Intelligent credential detection for tokens, API keys, and connection strings
+- **Compliance**: SOC 2 Type II and GDPR ready with zero trust architecture
 
-### Phase 1: Foundation Security
+### Security Architecture
 
-#### Enhanced Credential Protection
-| Feature | Implementation | Security Level |
-|---------|---------------|----------------|
-| **Encryption** | AES-256-GCM with PBKDF2 (100,000 iterations) | Enterprise |
-| **Key Derivation** | PBKDF2 with secure salt | Enterprise |
-| **Storage** | VS Code SecretStorage integration | Enterprise |
-| **Migration** | Automatic legacy credential migration | Enterprise |
-| **Validation** | Multi-factor token strength analysis | Enterprise |
+| Layer | Components | Status |
+|-------|------------|--------|
+| **Foundation** | Credential encryption, audit logging, access control | Active |
+| **Advanced** | Network security, threat detection, health monitoring | Active |
+| **AI-Powered** | Credential detection, automated response | Active |
 
-#### Comprehensive Audit Logging
-| Component | Capability | Coverage |
-|-----------|------------|----------|
-| **Event Tracking** | Real-time audit trail of all activities | 100% |
-| **Risk Classification** | Events categorized by risk level | 4 Levels |
-| **Secure Storage** | Restricted file permissions (600) | Complete |
-| **Log Rotation** | Intelligent management with retention | Automated |
-| **Alert System** | Immediate alerts for critical events | Real-time |
+### Compliance & Standards
 
-#### Access Control Framework
-| Control Type | Implementation | Granularity |
-|--------------|---------------|-------------|
-| **Permissions** | Service and operation-level controls | Granular |
-| **Time Restrictions** | Business hours and day-of-week limits | Configurable |
-| **Rate Limiting** | API usage protection | Per-user |
-| **Resource Scoping** | Project and space-level restrictions | Fine-grained |
-| **Caching** | High-performance permission validation | Secure |
-
-### Phase 2: Advanced Security
-
-#### Network Security & Certificate Management
-| Feature | Implementation | Security Impact |
-|---------|---------------|-----------------|
-| **Certificate Pinning** | SSL/TLS validation with custom pin sets | High |
-| **TLS Enforcement** | Mandatory TLS 1.2+ with version control | High |
-| **Domain Validation** | Blocked/allowed lists with wildcards | Medium |
-| **Connection Security** | Real-time scoring (0-100 scale) | Medium |
-| **Violation Detection** | Automatic security breach detection | High |
-
-#### Advanced Threat Detection
-| Detection Type | Patterns | Response Time | Accuracy |
-|----------------|----------|---------------|----------|
-| **Brute Force** | Authentication failure patterns | 5 minutes | 95% |
-| **Privilege Escalation** | Permission boundary violations | 2 minutes | 98% |
-| **Data Exfiltration** | Unusual access volume patterns | 10 minutes | 90% |
-| **Anomaly Detection** | User behavior baseline analysis | 15 minutes | 85% |
-| **Risk Scoring** | Dynamic assessment (0-100) | Real-time | 92% |
-
-#### Security Health Monitoring
-| Health Check Category | Checks | Frequency | Coverage |
-|----------------------|--------|-----------|----------|
-| **Authentication** | Credential rotation, failure rates | 15 min | Complete |
-| **Network** | TLS validation, connectivity | 20 min | Complete |
-| **Session** | Health, limits, timeouts | 10 min | Complete |
-| **Audit** | Log health, rotation status | 15 min | Complete |
-| **Threat** | Engine status, active threats | 5 min | Complete |
-| **Configuration** | Security settings validation | 60 min | Complete |
-
-### Phase 3: AI-Powered Security
-
-#### Intelligent Credential Detection
-| Credential Type | Pattern Coverage | Confidence | Response Time |
-|-----------------|------------------|------------|---------------|
-| **GitHub Tokens** | PAT, OAuth, App tokens | 95% | Immediate |
-| **GitLab Tokens** | Personal, Deploy tokens | 95% | Immediate |
-| **Atlassian Tokens** | API tokens, credentials | 90% | Immediate |
-| **AWS Credentials** | Access keys, secrets | 98% | Immediate |
-| **Database Connections** | Full connection strings | 85% | Immediate |
-| **Generic Secrets** | API keys, JWT, private keys | 80% | Immediate |
-
-#### Automated Security Response
-| Response Type | Trigger Conditions | Automation Level | Effectiveness |
-|---------------|-------------------|------------------|---------------|
-| **Alert Generation** | Critical/High risk tokens | Fully Automated | 100% |
-| **Incident Creation** | High-risk detections | Fully Automated | 100% |
-| **User Guidance** | All token detections | Interactive | 95% |
-| **Evidence Collection** | Security incidents | Fully Automated | 100% |
-| **Audit Logging** | All security events | Fully Automated | 100% |
-
-### Security Compliance
-
-| Standard | Compliance Level | Implementation Status |
-|----------|------------------|----------------------|
-| **SOC 2 Type II** | Full Compliance | Ready |
-| **GDPR** | Full Compliance | Ready |
-| **Zero Trust Architecture** | Complete Implementation | Active |
-| **Enterprise Security** | Full Implementation | Active |
-| **Audit Requirements** | Complete Coverage | Active |
+- **SOC 2 Type II**: Full compliance ready
+- **GDPR**: Complete data protection compliance
+- **Zero Trust**: Full architecture implementation
+- **Enterprise Security**: Complete security framework
 
 ## Getting Started
 
@@ -218,69 +216,83 @@ Security settings are automatically configured with enterprise-grade defaults. A
 - Audit logging levels
 - Access control permissions
 
-## Usage Examples
+## Getting Started
 
-### Jira Integration Examples
+### Installation
 
-#### Issue Management
-```
-#jira find authentication bugs in the last sprint
-#jira search payment gateway issues assigned to me
-#jira show all critical bugs in the mobile app
-#jira show me issue PROJ-123 with all comments
-#jira what's the current status of ABC-456
-```
+1. Install NexaDev AI Studio from the VS Code Marketplace
+2. Restart VS Code to activate the extension
+3. Run the command `NexaDev AI Studio: Configure NexaDev AI Studio`
+4. Configure your required services using the professional settings interface
 
-#### Sprint and Project Management
-```
-#jira show me all issues in the current sprint
-#jira find completed tasks from last week
-#jira what are the open high-priority issues
-#jira show me all issues for version 2.1.0
-```
+### Quick Start
 
-#### Team Collaboration
+1. **Open Settings**: Use the command palette and search for "NexaDev AI Studio: Configure"
+2. **Configure Services**: Add your database connections, Kubernetes context, and other integrations
+3. **Test Connections**: Use the built-in connection testing for each service
+4. **Start Using**: Begin making natural language queries in GitHub Copilot Chat
+
+## Configuration
+
+### Database Configuration
+
+#### MongoDB Setup
 ```
-#jira show me issues assigned to John Doe
-#jira what's the current workload for the frontend team
-#jira find unassigned critical issues
-#jira show me recently resolved issues
+Connection URI: mongodb://localhost:27017
+Database Name: your_database_name
+Authentication: Optional username/password
 ```
 
-### Confluence Integration Examples
-
-#### Documentation Discovery
+#### PostgreSQL Setup
 ```
-#confluence find API authentication documentation
-#confluence search for deployment procedures
-#confluence show me onboarding guides for new developers
-#confluence search "security policies" in DEVOPS space
-```
-
-#### Knowledge Base Queries
-```
-#confluence how do we handle user sessions
-#confluence what's our coding standards document
-#confluence find troubleshooting guide for production issues
-#confluence show me the code review process
+Host: localhost
+Port: 5432
+Database: your_database
+Username: your_username
+Password: your_password (optional)
+SSL Configuration: Optional certificates for secure connections
 ```
 
-### GitLab Integration Examples
+#### Redis Setup
+```
+Host: localhost
+Port: 6379
+Database: 0
+Password: Optional authentication
+Key Prefix: Optional namespace prefix
+SSL Configuration: Optional certificates for secure connections
+```
 
-#### Repository Management
+### Infrastructure Configuration
+
+#### Kubernetes Setup
 ```
-#gitlab show me recent merge requests
-#gitlab find issues in the authentication module
-#gitlab what's the status of pipeline for main branch
-#gitlab show me code review comments for MR 123
+Default Namespace: Optional default namespace for operations
+kubectl Path: Optional custom path to kubectl binary
+Context: Optional specific Kubernetes context to use
 ```
 
-#### Project Insights
+### Project Management Configuration
+
+#### Jira Setup
 ```
-#gitlab show me project statistics
-#gitlab find recent commits by author
-#gitlab what are the open issues assigned to me
-#gitlab show me the latest release notes
+URL: https://your-company.atlassian.net
+Email: your-email@company.com
+API Token: Your Jira API token
+```
+
+#### Confluence Setup
+```
+URL: https://your-company.atlassian.net
+Email: your-email@company.com
+API Token: Your Confluence API token
+Default Space: Optional default space key
+```
+
+#### GitLab Setup
+```
+URL: https://gitlab.com or your GitLab instance
+Token: Your GitLab personal access token
 ```
 
 ## Troubleshooting
@@ -291,30 +303,37 @@ Security settings are automatically configured with enterprise-grade defaults. A
 
 **"Service is not configured"**
 - Run `NexaDev AI Studio: Configure NexaDev AI Studio`
-- Use the professional settings panel for guided configuration
-- Ensure all required fields are completed
-- Check security audit logs for configuration errors
+- Use the professional settings interface for guided configuration
+- Ensure all required fields are completed for each service
+- Test connections using the built-in test functionality
+
+**"Database connection failed"**
+- Verify database server is running and accessible
+- Check connection strings, hostnames, and ports
+- Ensure proper authentication credentials
+- For SSL connections, verify certificate configuration
+- Test connectivity outside VS Code first
+
+**"Kubernetes cluster unreachable"**
+- Verify kubectl is installed and accessible
+- Check current Kubernetes context with `kubectl config current-context`
+- Ensure cluster credentials are valid and not expired
+- Test basic kubectl commands outside VS Code
+- Verify network connectivity to cluster
 
 **"Authentication failed"**
-- Verify email and API token are correct
-- Check if token has expired and regenerate if needed
-- Confirm instance URL is accessible
+- Verify credentials are correct and not expired
+- For API tokens, ensure they have sufficient permissions
+- Check if tokens need regeneration
+- Confirm service URLs are accessible
 - Use "Test Connection" button for immediate feedback
-- Review audit logs for authentication failure details
 
 **"Connection timeout"**
-- Verify internet connection is stable
-- Ensure instance URLs are accessible in your browser
+- Verify network connectivity is stable
 - Check for corporate firewall or proxy restrictions
-- Try increasing cache timeout in General Settings
-- Monitor security logs for network-related events
-
-**"Permission denied"**
-- Ensure API tokens have sufficient permissions
-- For GitLab: Verify token has `api` scope
-- Check with system administrator for access rights
-- Regenerate tokens if permissions were recently changed
-- Review access control logs for permission violations
+- Ensure service endpoints are accessible
+- Try increasing timeout values in configuration
+- Test connectivity from command line tools first
 
 ### Security-Related Issues
 
@@ -395,6 +414,11 @@ For optimal performance:
 - **Operating System**: Windows 10+, macOS 10.15+, Linux (Ubuntu 18.04+)
 - **Memory**: Minimum 4GB RAM recommended
 - **Network**: Stable internet connection required
+
+### Prerequisites
+- **kubectl**: Required for Kubernetes integration (auto-detected if installed)
+- **Database Drivers**: Handled automatically by the extension
+- **GitHub Copilot**: Required for chat interface integration
 
 ### Security Specifications
 - **Encryption**: AES-256-GCM with PBKDF2 key derivation

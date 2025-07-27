@@ -1,4 +1,4 @@
-import { JiraConfig, ConfluenceConfig, GitLabConfig, MongoDBConfig, ConnectionTestResult } from '../types/ConfigTypes';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, MongoDBConfig, PostgreSQLConfig, RedisConfig, KubernetesConfig, ConnectionTestResult } from '../types/ConfigTypes';
 export declare class ConfigValidator {
     /**
      * Test MongoDB connection
@@ -16,6 +16,18 @@ export declare class ConfigValidator {
      * Test GitLab connection
      */
     static testGitLabConnection(config: GitLabConfig): Promise<ConnectionTestResult>;
+    /**
+     * Test PostgreSQL connection
+     */
+    static testPostgreSQLConnection(config: PostgreSQLConfig): Promise<ConnectionTestResult>;
+    /**
+     * Test Redis connection
+     */
+    static testRedisConnection(config: RedisConfig): Promise<ConnectionTestResult>;
+    /**
+     * Test Kubernetes connection
+     */
+    static testKubernetesConnection(config: KubernetesConfig): Promise<ConnectionTestResult>;
     /**
      * Test all connections if configured
      */

@@ -4,6 +4,57 @@ export interface MongoDBConfig {
     user?: string;
     password?: string;
 }
+export interface PostgreSQLConfig {
+    host: string;
+    port: number;
+    database: string;
+    username: string;
+    password: string;
+    ssl?: {
+        enabled: boolean;
+        rejectUnauthorized?: boolean;
+        ca?: string;
+        cert?: string;
+        key?: string;
+    };
+    schema?: string;
+    connectionTimeout?: number;
+    queryTimeout?: number;
+}
+export interface RedisConfig {
+    host: string;
+    port: number;
+    password?: string;
+    database?: number;
+    ssl?: {
+        enabled: boolean;
+        rejectUnauthorized?: boolean;
+        ca?: string;
+        cert?: string;
+        key?: string;
+    };
+    connectionTimeout?: number;
+    keyPrefix?: string;
+}
+export interface CopilotConfig {
+    url?: string;
+    apiKey: string;
+    model?: string;
+    maxTokens?: number;
+    temperature?: number;
+    enabled: boolean;
+    features?: {
+        codeCompletion: boolean;
+        codeExplanation: boolean;
+        codeReview: boolean;
+        chatAssistance: boolean;
+    };
+}
+export interface KubernetesConfig {
+    defaultNamespace?: string;
+    kubectlPath?: string;
+    context?: string;
+}
 export interface JiraConfig {
     url: string;
     email: string;
@@ -33,6 +84,10 @@ export interface NexadevConfig {
     gitlab: GitLabConfig;
     github: GitHubConfig;
     mongodb: MongoDBConfig;
+    postgresql: PostgreSQLConfig;
+    redis: RedisConfig;
+    copilot: CopilotConfig;
+    kubernetes: KubernetesConfig;
     general: GeneralConfig;
 }
 export interface ConnectionTestResult {

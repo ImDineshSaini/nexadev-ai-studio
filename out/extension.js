@@ -68,7 +68,7 @@ async function activate(context) {
     });
     // Show activation message if configuration is ready
     if (SettingsManager_1.SettingsManager.isConfigurationReady()) {
-        vscode.window.showInformationMessage('🚀 NexaDev AI Studio is ready! Try @jira, @confluence, @gitlab, @github, or @innersource in Copilot Chat.', 'Open Copilot Chat').then(selection => {
+        vscode.window.showInformationMessage('🚀 NexaDev AI Studio is ready! Try @jira, @confluence, @gitlab, @github, @mongodb, @postgresql, @redis, @kubernetes, or @kube in Copilot Chat.', 'Open Copilot Chat').then(selection => {
             if (selection === 'Open Copilot Chat') {
                 vscode.commands.executeCommand('workbench.panel.chat.view.copilot.focus');
             }
@@ -101,6 +101,22 @@ async function registerCopilotTools() {
         {
             tool: new copilot_1.MongoDBTool(),
             config: { priority: 4, timeout: 20000, cacheEnabled: false, cacheTtl: 0 }
+        },
+        {
+            tool: new copilot_1.PostgreSQLTool(),
+            config: { priority: 4, timeout: 30000, cacheEnabled: true, cacheTtl: 300000 }
+        },
+        {
+            tool: new copilot_1.RedisTool(),
+            config: { priority: 4, timeout: 15000, cacheEnabled: false, cacheTtl: 0 }
+        },
+        {
+            tool: new copilot_1.KubernetesTool(),
+            config: { priority: 4, timeout: 30000, cacheEnabled: false, cacheTtl: 0 }
+        },
+        {
+            tool: new copilot_1.KubeTool(),
+            config: { priority: 4, timeout: 30000, cacheEnabled: false, cacheTtl: 0 }
         }
     ];
     for (const { tool, config } of tools) {

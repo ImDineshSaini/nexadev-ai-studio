@@ -1,7 +1,10 @@
 import * as vscode from 'vscode';
-import { JiraConfig, ConfluenceConfig, GitLabConfig, MongoDBConfig, ConnectionTestResult } from '../types/ConfigTypes';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, MongoDBConfig, PostgreSQLConfig, RedisConfig, KubernetesConfig, ConnectionTestResult } from '../types/ConfigTypes';
 import { MongoClient } from 'mongodb';
 import { JiraService } from '../services/jira/JiraService';
+import { PostgreSQLService } from '../services/postgresql/PostgreSQLService';
+import { RedisService } from '../services/redis/RedisService';
+import { KubernetesService } from '../services/kubernetes/KubernetesService';
 
 export class ConfigValidator {
     
@@ -179,6 +182,114 @@ export class ConfigValidator {
 
         } catch (error) {
             return this.handleConnectionError(error, 'GitLab');
+        }
+    }
+
+    /**
+     * Test PostgreSQL connection
+     */
+    static async testPostgreSQLConnection(config: PostgreSQLConfig): Promise<ConnectionTestResult> {
+        try {
+            // Validate config first
+            if (!config.host || !config.database || !config.username) {
+                return {
+                    success: false,
+                    message: 'Incomplete PostgreSQL configuration',
+                    details: 'Host, database, and username are required'
+                };
+            }
+
+            // Use PostgreSQLService for connection testing
+            const postgresService = new PostgreSQLService(config);
+            const result = await postgresService.testConnection();
+
+            if (result.success) {
+                return {
+                    success: true,
+                    message: 'PostgreSQL connection successful',
+                    details: result.data?.serverInfo 
+                        ? `Connected to ${result.data.serverInfo.name} (${result.data.serverInfo.version})`
+                        : `Connected to database: ${config.database}`
+                };
+            } else {
+                return {
+                    success: false,
+                    message: result.error?.message || 'PostgreSQL connection failed',
+                    details: 'Unable to connect to PostgreSQL instance'
+                };
+            }
+
+        } catch (error) {
+            return this.handleConnectionError(error, 'PostgreSQL');
+        }
+    }
+
+    /**
+     * Test Redis connection
+     */
+    static async testRedisConnection(config: RedisConfig): Promise<ConnectionTestResult> {
+        try {
+            // Validate config first
+            if (!config.host) {
+                return {
+                    success: false,
+                    message: 'Incomplete Redis configuration',
+                    details: 'Host is required'
+                };
+            }
+
+            // Use RedisService for connection testing
+            const redisService = new RedisService(config);
+            const result = await redisService.testConnection();
+
+            if (result.success) {
+                return {
+                    success: true,
+                    message: 'Redis connection successful',
+                    details: result.data?.serverInfo 
+                        ? `Connected to ${result.data.serverInfo.name} (${result.data.serverInfo.version})`
+                        : `Connected to Redis server at ${config.host}:${config.port || 6379}`
+                };
+            } else {
+                return {
+                    success: false,
+                    message: result.error?.message || 'Redis connection failed',
+                    details: 'Unable to connect to Redis instance'
+                };
+            }
+
+        } catch (error) {
+            return this.handleConnectionError(error, 'Redis');
+        }
+    }
+
+    /**
+     * Test Kubernetes connection
+     */
+    static async testKubernetesConnection(config: KubernetesConfig): Promise<ConnectionTestResult> {
+        try {
+            // Use KubernetesService for connection testing
+            const kubernetesService = new KubernetesService(config);
+            const result = await kubernetesService.testConnection();
+
+            if (result.success) {
+                return {
+                    success: true,
+                    message: 'Kubernetes connection successful',
+                    details: result.data?.serverInfo 
+                        ? `Connected to ${result.data.serverInfo.name}`
+                        : 'Connected to Kubernetes cluster'
+                };
+            } else {
+                return {
+                    success: false,
+                    message: result.error?.message || 'Kubernetes connection failed',
+                    details: 'Unable to connect to Kubernetes cluster. Please check kubectl configuration.'
+                };
+            }
+
+        } catch (error) {
+            return this.handleConnectionError(error, 'Kubernetes');
         }
     }
 

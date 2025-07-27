@@ -2,7 +2,7 @@
      * Get MongoDB configuration
      */
 import * as vscode from 'vscode';
-import { JiraConfig, ConfluenceConfig, GitLabConfig, GitHubConfig, GeneralConfig, NexadevConfig, ValidationResult, ValidationError } from '../types/ConfigTypes';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, GitHubConfig, GeneralConfig, NexadevConfig, ValidationResult, ValidationError, PostgreSQLConfig, RedisConfig, CopilotConfig, KubernetesConfig } from '../types/ConfigTypes';
 import { SecureCredentialManager } from '../security/SecureCredentialManager';
 import { AuditLogger, AuditEventType, RiskLevel } from '../security/AuditLogger';
 import { SecureConfigValidator } from '../security/SecureConfigValidator';
@@ -218,6 +218,134 @@ export class SettingsManager {
     }
 
     /**
+     * Get PostgreSQL configuration
+     */
+    static getPostgreSQLConfig(): PostgreSQLConfig | null {
+        const config = this.getConfig();
+        const host = config.get<string>('postgresql.host', '').trim();
+        const port = config.get<number>('postgresql.port', 5432);
+        const database = config.get<string>('postgresql.database', '').trim();
+        const username = config.get<string>('postgresql.username', '').trim();
+        const password = config.get<string>('postgresql.password', '').trim();
+        
+        if (!host || !database || !username || !password) {
+            return null;
+        }
+
+        const ssl = config.get<any>('postgresql.ssl');
+        const schema = config.get<string>('postgresql.schema', '').trim();
+        const connectionTimeout = config.get<number>('postgresql.connectionTimeout', 30000);
+        const queryTimeout = config.get<number>('postgresql.queryTimeout', 60000);
+
+        return {
+            host,
+            port,
+            database,
+            username,
+            password,
+            ssl: ssl ? {
+                enabled: ssl.enabled || false,
+                rejectUnauthorized: ssl.rejectUnauthorized,
+                ca: ssl.ca,
+                cert: ssl.cert,
+                key: ssl.key
+            } : undefined,
+            schema: schema || undefined,
+            connectionTimeout,
+            queryTimeout
+        };
+    }
+
+    /**
+     * Get Redis configuration
+     */
+    static getRedisConfig(): RedisConfig | null {
+        const config = this.getConfig();
+        const host = config.get<string>('redis.host', '').trim();
+        const port = config.get<number>('redis.port', 6379);
+        const password = config.get<string>('redis.password', '').trim();
+        const database = config.get<number>('redis.database', 0);
+        
+        if (!host) {
+            return null;
+        }
+
+        const ssl = config.get<any>('redis.ssl');
+        const connectionTimeout = config.get<number>('redis.connectionTimeout', 30000);
+        const keyPrefix = config.get<string>('redis.keyPrefix', '').trim();
+
+        return {
+            host,
+            port,
+            password: password || undefined,
+            database,
+            ssl: ssl ? {
+                enabled: ssl.enabled || false,
+                rejectUnauthorized: ssl.rejectUnauthorized,
+                ca: ssl.ca,
+                cert: ssl.cert,
+                key: ssl.key
+            } : undefined,
+            connectionTimeout,
+            keyPrefix: keyPrefix || undefined
+        };
+    }
+
+    /**
+     * Get Copilot configuration
+     */
+    static getCopilotConfig(): CopilotConfig | null {
+        const config = this.getConfig();
+        const apiKey = config.get<string>('copilot.apiKey', '').trim();
+        const enabled = config.get<boolean>('copilot.enabled', false);
+        
+        if (!apiKey || !enabled) {
+            return null;
+        }
+
+        const model = config.get<string>('copilot.model', '').trim();
+        const maxTokens = config.get<number>('copilot.maxTokens', 1000);
+        const temperature = config.get<number>('copilot.temperature', 0.7);
+        const features = config.get<any>('copilot.features');
+
+        return {
+            apiKey,
+            enabled,
+            model: model || undefined,
+            maxTokens,
+            temperature,
+            features: features ? {
+                codeCompletion: features.codeCompletion !== false,
+                codeExplanation: features.codeExplanation !== false,
+                codeReview: features.codeReview !== false,
+                chatAssistance: features.chatAssistance !== false
+            } : {
+                codeCompletion: true,
+                codeExplanation: true,
+                codeReview: true,
+                chatAssistance: true
+            }
+        };
+    }
+
+    /**
+     * Get Kubernetes configuration
+     */
+    static getKubernetesConfig(): KubernetesConfig | null {
+        const config = this.getConfig();
+        const defaultNamespace = config.get<string>('kubernetes.defaultNamespace', '').trim();
+        const kubectlPath = config.get<string>('kubernetes.kubectlPath', '').trim();
+        const context = config.get<string>('kubernetes.context', '').trim();
+
+        // Return empty config if nothing is set - the service will use defaults
+        return {
+            defaultNamespace: defaultNamespace || undefined,
+            kubectlPath: kubectlPath || undefined,
+            context: context || undefined
+        };
+    }
+
+    /**
      * Get general configuration
      */
     static getGeneralConfig(): GeneralConfig {
@@ -413,6 +541,114 @@ export class SettingsManager {
         }
         if (config.token !== undefined) {
             await vsConfig.update('github.token', config.token, configTarget);
+        }
+    }
+
+    /**
+     * Set PostgreSQL configuration
+     */
+    static async setPostgreSQLConfig(config: Partial<PostgreSQLConfig>, global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+
+        if (config.host !== undefined) {
+            await vsConfig.update('postgresql.host', config.host, configTarget);
+        }
+        if (config.port !== undefined) {
+            await vsConfig.update('postgresql.port', config.port, configTarget);
+        }
+        if (config.database !== undefined) {
+            await vsConfig.update('postgresql.database', config.database, configTarget);
+        }
+        if (config.schema !== undefined) {
+            await vsConfig.update('postgresql.schema', config.schema, configTarget);
+        }
+        if (config.username !== undefined) {
+            await vsConfig.update('postgresql.username', config.username, configTarget);
+        }
+        if (config.password !== undefined) {
+            await vsConfig.update('postgresql.password', config.password, configTarget);
+        }
+        if (config.ssl !== undefined) {
+            await vsConfig.update('postgresql.ssl.enabled', config.ssl.enabled, configTarget);
+            if (config.ssl.rejectUnauthorized !== undefined) {
+                await vsConfig.update('postgresql.ssl.rejectUnauthorized', config.ssl.rejectUnauthorized, configTarget);
+            }
+            if (config.ssl.ca !== undefined) {
+                await vsConfig.update('postgresql.ssl.ca', config.ssl.ca, configTarget);
+            }
+            if (config.ssl.cert !== undefined) {
+                await vsConfig.update('postgresql.ssl.cert', config.ssl.cert, configTarget);
+            }
+            if (config.ssl.key !== undefined) {
+                await vsConfig.update('postgresql.ssl.key', config.ssl.key, configTarget);
+            }
+        }
+        if (config.connectionTimeout !== undefined) {
+            await vsConfig.update('postgresql.connectionTimeout', config.connectionTimeout, configTarget);
+        }
+        if (config.queryTimeout !== undefined) {
+            await vsConfig.update('postgresql.queryTimeout', config.queryTimeout, configTarget);
+        }
+    }
+
+    /**
+     * Set Redis configuration
+     */
+    static async setRedisConfig(config: Partial<RedisConfig>, global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+
+        if (config.host !== undefined) {
+            await vsConfig.update('redis.host', config.host, configTarget);
+        }
+        if (config.port !== undefined) {
+            await vsConfig.update('redis.port', config.port, configTarget);
+        }
+        if (config.database !== undefined) {
+            await vsConfig.update('redis.database', config.database, configTarget);
+        }
+        if (config.password !== undefined) {
+            await vsConfig.update('redis.password', config.password, configTarget);
+        }
+        if (config.keyPrefix !== undefined) {
+            await vsConfig.update('redis.keyPrefix', config.keyPrefix, configTarget);
+        }
+        if (config.connectionTimeout !== undefined) {
+            await vsConfig.update('redis.connectionTimeout', config.connectionTimeout, configTarget);
+        }
+        if (config.ssl !== undefined) {
+            await vsConfig.update('redis.ssl.enabled', config.ssl.enabled, configTarget);
+            if (config.ssl.rejectUnauthorized !== undefined) {
+                await vsConfig.update('redis.ssl.rejectUnauthorized', config.ssl.rejectUnauthorized, configTarget);
+            }
+            if (config.ssl.ca !== undefined) {
+                await vsConfig.update('redis.ssl.ca', config.ssl.ca, configTarget);
+            }
+            if (config.ssl.cert !== undefined) {
+                await vsConfig.update('redis.ssl.cert', config.ssl.cert, configTarget);
+            }
+            if (config.ssl.key !== undefined) {
+                await vsConfig.update('redis.ssl.key', config.ssl.key, configTarget);
+            }
+        }
+    }
+
+    /**
+     * Set Kubernetes configuration
+     */
+    static async setKubernetesConfig(config: Partial<KubernetesConfig>, global: boolean = false): Promise<void> {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+
+        if (config.defaultNamespace !== undefined) {
+            await vsConfig.update('kubernetes.defaultNamespace', config.defaultNamespace, configTarget);
+        }
+        if (config.kubectlPath !== undefined) {
+            await vsConfig.update('kubernetes.kubectlPath', config.kubectlPath, configTarget);
+        }
+        if (config.context !== undefined) {
+            await vsConfig.update('kubernetes.context', config.context, configTarget);
         }
     }
 
