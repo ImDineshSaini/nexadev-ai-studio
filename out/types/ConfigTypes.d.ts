@@ -13,6 +13,10 @@ export interface GitLabConfig {
     url: string;
     token: string;
 }
+export interface GitHubConfig {
+    url: string;
+    token: string;
+}
 export interface GeneralConfig {
     enableLogging: boolean;
     cacheTimeout: number;
@@ -21,6 +25,7 @@ export interface NexadevConfig {
     jira: JiraConfig;
     confluence: ConfluenceConfig;
     gitlab: GitLabConfig;
+    github: GitHubConfig;
     general: GeneralConfig;
 }
 export interface ConnectionTestResult {

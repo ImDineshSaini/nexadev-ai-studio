@@ -678,7 +678,7 @@ export class SettingsWebview {
                 </button>
                 <button class="tab-button" onclick="switchTab('gitlab')">
                     <div class="tab-icon gitlab">G</div>
-                    GitLab / InnerSource
+                    GitLab
                 </button>
                 <button class="tab-button" onclick="switchTab('general')">
                     <div class="tab-icon general">S</div>
@@ -794,7 +794,7 @@ export class SettingsWebview {
             <div id="gitlab-tab" class="tab-content">
                 <div class="tab-header">
                     <div class="tab-header-icon gitlab">G</div>
-                    <div class="tab-title">GitLab / InnerSource Configuration</div>
+                    <div class="tab-title">GitLab Configuration</div>
                 </div>
                 
                 <div class="form-row single">

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { JiraConfig, ConfluenceConfig, GitLabConfig, GeneralConfig, NexadevConfig, ValidationResult } from '../types/ConfigTypes';
+import { JiraConfig, ConfluenceConfig, GitLabConfig, GitHubConfig, GeneralConfig, NexadevConfig, ValidationResult } from '../types/ConfigTypes';
 export declare class SettingsManager {
     private static readonly EXTENSION_ID;
     private static _initialized;
@@ -28,6 +28,10 @@ export declare class SettingsManager {
      */
     static getGitLabConfig(): GitLabConfig | null;
     /**
+     * Get GitHub configuration
+     */
+    static getGitHubConfig(): GitHubConfig | null;
+    /**
      * Get general configuration
      */
     static getGeneralConfig(): GeneralConfig;
@@ -55,6 +59,10 @@ export declare class SettingsManager {
      * Set GitLab configuration
      */
     static setGitLabConfig(config: Partial<GitLabConfig>, global?: boolean): Promise<void>;
+    /**
+     * Set GitHub configuration
+     */
+    static setGitHubConfig(config: Partial<GitHubConfig>, global?: boolean): Promise<void>;
     /**
      * Set general configuration
      */

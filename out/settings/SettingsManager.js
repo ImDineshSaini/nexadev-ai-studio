@@ -177,6 +177,18 @@ class SettingsManager {
         return { url, token };
     }
     /**
+     * Get GitHub configuration
+     */
+    static getGitHubConfig() {
+        const config = this.getConfig();
+        const url = config.get('github.url', '').trim() || 'https://api.github.com';
+        const token = config.get('github.token', '').trim();
+        if (!token) {
+            return null;
+        }
+        return { url, token };
+    }
+    /**
      * Get general configuration
      */
     static getGeneralConfig() {
@@ -194,6 +206,7 @@ class SettingsManager {
             jira: this.getJiraConfig() || undefined,
             confluence: this.getConfluenceConfig() || undefined,
             gitlab: this.getGitLabConfig() || undefined,
+            github: this.getGitHubConfig() || undefined,
             general: this.getGeneralConfig()
         };
     }
@@ -337,6 +350,19 @@ class SettingsManager {
         }
     }
     /**
+     * Set GitHub configuration
+     */
+    static async setGitHubConfig(config, global = false) {
+        const vsConfig = this.getConfig();
+        const configTarget = global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.Workspace;
+        if (config.url !== undefined) {
+            await vsConfig.update('github.url', config.url, configTarget);
+        }
+        if (config.token !== undefined) {
+            await vsConfig.update('github.token', config.token, configTarget);
+        }
+    }
+    /**
      * Set general configuration
      */
     static async setGeneralConfig(config, global = false) {
@@ -367,6 +393,9 @@ class SettingsManager {
         // Clear GitLab config
         await vsConfig.update('gitlab.url', undefined, configTarget);
         await vsConfig.update('gitlab.token', undefined, configTarget);
+        // Clear GitHub config
+        await vsConfig.update('github.url', undefined, configTarget);
+        await vsConfig.update('github.token', undefined, configTarget);
     }
     /**
      * Validate configuration completeness
@@ -376,11 +405,12 @@ class SettingsManager {
         const jiraConfig = this.getJiraConfig();
         const confluenceConfig = this.getConfluenceConfig();
         const gitlabConfig = this.getGitLabConfig();
+        const githubConfig = this.getGitHubConfig();
         // Check if at least one service is configured
-        if (!jiraConfig && !confluenceConfig && !gitlabConfig) {
+        if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
             errors.push({
                 field: 'services',
-                message: 'At least one service (Jira, Confluence, or GitLab) must be configured',
+                message: 'At least one service (Jira, Confluence, GitLab, or GitHub) must be configured',
                 code: 'NO_SERVICES_CONFIGURED',
                 severity: 'error'
             });
@@ -458,6 +488,25 @@ class SettingsManager {
                 });
             }
         }
+        // Validate GitHub config if provided
+        if (githubConfig) {
+            if (!this.isValidUrl(githubConfig.url)) {
+                errors.push({
+                    field: 'github.url',
+                    message: 'GitHub URL is invalid',
+                    code: 'INVALID_URL',
+                    severity: 'error'
+                });
+            }
+            if (!githubConfig.token || githubConfig.token.length < 10) {
+                errors.push({
+                    field: 'github.token',
+                    message: 'GitHub token appears to be invalid',
+                    code: 'INVALID_TOKEN',
+                    severity: 'error'
+                });
+            }
+        }
         return {
             isValid: errors.length === 0,
             errors
@@ -470,7 +519,8 @@ class SettingsManager {
         const jiraConfig = this.getJiraConfig();
         const confluenceConfig = this.getConfluenceConfig();
         const gitlabConfig = this.getGitLabConfig();
-        return !!(jiraConfig || confluenceConfig || gitlabConfig);
+        const githubConfig = this.getGitHubConfig();
+        return !!(jiraConfig || confluenceConfig || gitlabConfig || githubConfig);
     }
     /**
      * Get missing configuration items
@@ -480,8 +530,9 @@ class SettingsManager {
         const jiraConfig = this.getJiraConfig();
         const confluenceConfig = this.getConfluenceConfig();
         const gitlabConfig = this.getGitLabConfig();
-        if (!jiraConfig && !confluenceConfig && !gitlabConfig) {
-            missing.push('All service configurations (Jira, Confluence, and GitLab) are missing');
+        const githubConfig = this.getGitHubConfig();
+        if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
+            missing.push('All service configurations (Jira, Confluence, GitLab, and GitHub) are missing');
         }
         return missing;
     }

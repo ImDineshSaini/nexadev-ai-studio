@@ -1,25 +1,30 @@
 {
   "name": "nexadev-ai-studio",
   "displayName": "NexaDev AI Studio",
-  "description": "AI-Powered Developer Intelligence Platform for Jira, Confluence, GitLab & More",
+  "description": "AI-Powered Developer Intelligence Platform for Jira, Confluence, GitLab, GitHub & More. Integrate, automate, and supercharge your workflow with AI.",
   "version": "0.1.0",
-  "publisher": "nexadev-ai-studio",
+  "publisher": "imdineshsaini",
   "author": {
-    "name": "NexaDev AI Studio Team",
-    "email": "support@nexadev-ai-studio.com"
+    "name": "Dinesh Saini",
+    "email": "imdineshsaini@gmail.com",
+    "url": "https://github.com/ImDineshSaini"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/nexadev-ai-studio/nexadev-ai-studio"
+    "url": "https://github.com/ImDineshSaini/nexadev-ai-studio"
   },
+  "bugs": {
+    "url": "https://github.com/ImDineshSaini/nexadev-ai-studio/issues"
+  },
+  "homepage": "https://github.com/ImDineshSaini/nexadev-ai-studio#readme",
   "license": "MIT",
   "engines": {
     "vscode": "^1.98.0"
   },
   "categories": [
-    "Chat",
-    "AI",
-    "Other"
+  "AI",
+  "Chat",
+  "Other"
   ],
   "keywords": [
     "ai",
@@ -27,14 +32,25 @@
     "jira",
     "confluence",
     "gitlab",
+    "github",
     "innersource",
     "developer-tools",
-    "intelligence"
+    "intelligence",
+    "automation",
+    "productivity",
+    "marketplace"
   ],
   "activationEvents": [
     "*"
   ],
   "main": "./out/extension.js",
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#1a237e",
+    "theme": "dark"
+  },
+  "qna": "https://github.com/ImDineshSaini/nexadev-ai-studio/discussions",
+  "markdown": "github",
   "contributes": {
     "commands": [
       {
@@ -128,6 +144,18 @@
           "type": "string",
           "default": "",
           "description": "GitLab Personal Access Token or Project Access Token with API scope"
+        },
+        "nexadev-ai-studio.github.url": {
+          "type": "string",
+          "default": "https://api.github.com",
+          "description": "GitHub API URL (default: https://api.github.com for GitHub.com, or your GitHub Enterprise URL)",
+          "pattern": "^https?://.*",
+          "patternErrorMessage": "Please enter a valid URL starting with http:// or https://"
+        },
+        "nexadev-ai-studio.github.token": {
+          "type": "string",
+          "default": "",
+          "description": "GitHub Personal Access Token with repo scope (Create at: https://github.com/settings/tokens)"
         }
       }
     },
@@ -231,6 +259,48 @@
             "projectId": {
               "type": "string",
               "description": "Specific project ID to search within"
+            }
+          },
+          "required": ["keywords"]
+        }
+      },
+      {
+        "name": "github",
+        "tags": [
+          "github",
+          "repository",
+          "search",
+          "nexadev-ai-studio"
+        ],
+        "displayName": "GitHub: Repository & Issue Search",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "github",
+        "icon": "repo",
+        "userDescription": "Search GitHub for repositories, issues, pull requests, and code",
+        "modelDescription": "Searches GitHub instance for repositories, issues, pull requests, and code content. Returns repository details, issue status, and links.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Keywords to search for in GitHub repositories, issues, or pull requests"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["repositories", "issues", "pull_requests", "all"],
+              "description": "Type of search to perform",
+              "default": "all"
+            },
+            "owner": {
+              "type": "string",
+              "description": "Repository owner to limit search scope"
+            },
+            "repo": {
+              "type": "string",
+              "description": "Repository name to limit search scope (requires owner)"
             }
           },
           "required": ["keywords"]

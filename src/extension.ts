@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { SetupCommands } from './commands/SetupCommands';
 import { SettingsManager } from './settings/SettingsManager';
-import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, InnerSourceTool } from './copilot';
+import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, InnerSourceTool, GitHubTool } from './copilot';
 
 let toolRegistry: ToolRegistry;
 
@@ -39,7 +39,7 @@ export async function activate(context: vscode.ExtensionContext) {
     // Show activation message if configuration is ready
     if (SettingsManager.isConfigurationReady()) {
         vscode.window.showInformationMessage(
-            '🚀 NexaDev AI Studio is ready! Try @jira, @confluence, @gitlab, or @innersource in Copilot Chat.',
+            '🚀 NexaDev AI Studio is ready! Try @jira, @confluence, @gitlab, @github, or @innersource in Copilot Chat.',
             'Open Copilot Chat'
         ).then(selection => {
             if (selection === 'Open Copilot Chat') {
@@ -66,6 +66,10 @@ async function registerCopilotTools(): Promise<void> {
         },
         { 
             tool: new InnerSourceTool(), 
+            config: { priority: 3, timeout: 25000, cacheEnabled: true, cacheTtl: 180000 }
+        },
+        { 
+            tool: new GitHubTool(), 
             config: { priority: 3, timeout: 25000, cacheEnabled: true, cacheTtl: 180000 }
         }
     ];
