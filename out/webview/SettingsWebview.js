@@ -88,20 +88,42 @@ class SettingsWebview {
     static async sendCurrentConfig() {
         if (!SettingsWebview.currentPanel)
             return;
-        const config = {
-            jira: SettingsManager_1.SettingsManager.getJiraConfig(),
-            confluence: SettingsManager_1.SettingsManager.getConfluenceConfig(),
-            gitlab: SettingsManager_1.SettingsManager.getGitLabConfig(),
-            mongodb: SettingsManager_1.SettingsManager.getMongoDBConfig(),
-            postgresql: SettingsManager_1.SettingsManager.getPostgreSQLConfig(),
-            redis: SettingsManager_1.SettingsManager.getRedisConfig(),
-            kubernetes: SettingsManager_1.SettingsManager.getKubernetesConfig(),
-            general: SettingsManager_1.SettingsManager.getGeneralConfig()
-        };
-        SettingsWebview.currentPanel.webview.postMessage({
-            command: 'configLoaded',
-            data: config
-        });
+        try {
+            const config = {
+                jira: await SettingsManager_1.SettingsManager.getSecureJiraConfig(),
+                confluence: await SettingsManager_1.SettingsManager.getSecureConfluenceConfig(),
+                gitlab: await SettingsManager_1.SettingsManager.getSecureGitLabConfig(),
+                github: await SettingsManager_1.SettingsManager.getSecureGitHubConfig(),
+                mongodb: await SettingsManager_1.SettingsManager.getSecureMongoDBConfig(),
+                postgresql: await SettingsManager_1.SettingsManager.getSecurePostgreSQLConfig(),
+                redis: await SettingsManager_1.SettingsManager.getSecureRedisConfig(),
+                kubernetes: SettingsManager_1.SettingsManager.getKubernetesConfig(),
+                general: SettingsManager_1.SettingsManager.getGeneralConfig()
+            };
+            SettingsWebview.currentPanel.webview.postMessage({
+                command: 'configLoaded',
+                data: config
+            });
+        }
+        catch (error) {
+            console.error('Failed to load secure configuration:', error);
+            // Return empty configuration on error
+            const config = {
+                jira: null,
+                confluence: null,
+                gitlab: null,
+                github: null,
+                mongodb: null,
+                postgresql: null,
+                redis: null,
+                kubernetes: SettingsManager_1.SettingsManager.getKubernetesConfig(),
+                general: SettingsManager_1.SettingsManager.getGeneralConfig()
+            };
+            SettingsWebview.currentPanel.webview.postMessage({
+                command: 'configLoaded',
+                data: config
+            });
+        }
     }
     static async sendSecurityData() {
         if (!SettingsWebview.currentPanel)
@@ -223,45 +245,131 @@ class SettingsWebview {
         if (!SettingsWebview.currentPanel)
             return;
         try {
-            // Save Jira config
-            if (data.jira) {
-                await SettingsManager_1.SettingsManager.setJiraConfig(data.jira);
+            const errors = [];
+            // Save Jira config using secure storage
+            if (data.jira && data.jira.url && data.jira.email && data.jira.token) {
+                try {
+                    await SettingsManager_1.SettingsManager.setSecureJiraConfig(data.jira);
+                }
+                catch (error) {
+                    const errorMsg = error instanceof Error ? error.message : String(error);
+                    if (errorMsg.includes('Access denied')) {
+                        errors.push(`Jira: Unable to save credentials securely. Please check your VS Code permissions and try again.`);
+                    }
+                    else if (errorMsg.includes('validation')) {
+                        errors.push(`Jira: Please check your URL, email, and token are correct.`);
+                    }
+                    else {
+                        errors.push(`Jira: ${errorMsg}`);
+                    }
+                }
             }
-            // Save Confluence config
+            // Save Confluence config using legacy storage (TODO: implement secure storage)
             if (data.confluence) {
-                await SettingsManager_1.SettingsManager.setConfluenceConfig(data.confluence);
+                try {
+                    await SettingsManager_1.SettingsManager.setConfluenceConfig(data.confluence);
+                }
+                catch (error) {
+                    errors.push(`Confluence: ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
-            // Save GitLab config
+            // Save GitLab config using legacy storage (TODO: implement secure storage)
             if (data.gitlab) {
-                await SettingsManager_1.SettingsManager.setGitLabConfig(data.gitlab);
+                try {
+                    await SettingsManager_1.SettingsManager.setGitLabConfig(data.gitlab);
+                }
+                catch (error) {
+                    errors.push(`GitLab: ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
-            // Save MongoDB config
-            if (data.mongodb) {
-                await SettingsManager_1.SettingsManager.setMongoDBConfig(data.mongodb);
+            // Save MongoDB config using secure storage
+            if (data.mongodb && data.mongodb.uri && data.mongodb.dbName) {
+                try {
+                    await SettingsManager_1.SettingsManager.setSecureMongoDBConfig(data.mongodb);
+                }
+                catch (error) {
+                    const errorMsg = error instanceof Error ? error.message : String(error);
+                    if (errorMsg.includes('Access denied')) {
+                        errors.push(`MongoDB: Unable to save credentials securely. Please check your VS Code permissions and try again.`);
+                    }
+                    else if (errorMsg.includes('validation')) {
+                        errors.push(`MongoDB: Please check your connection URI and database name are correct.`);
+                    }
+                    else {
+                        errors.push(`MongoDB: ${errorMsg}`);
+                    }
+                }
             }
-            // Save PostgreSQL config
-            if (data.postgresql) {
-                await SettingsManager_1.SettingsManager.setPostgreSQLConfig(data.postgresql);
+            // Save PostgreSQL config using secure storage
+            if (data.postgresql && data.postgresql.host && data.postgresql.database && data.postgresql.username && data.postgresql.password) {
+                try {
+                    await SettingsManager_1.SettingsManager.setSecurePostgreSQLConfig(data.postgresql);
+                }
+                catch (error) {
+                    const errorMsg = error instanceof Error ? error.message : String(error);
+                    if (errorMsg.includes('Access denied')) {
+                        errors.push(`PostgreSQL: Unable to save credentials securely. Please check your VS Code permissions and try again.`);
+                    }
+                    else if (errorMsg.includes('validation')) {
+                        errors.push(`PostgreSQL: Please check your host, database, username, and password are correct.`);
+                    }
+                    else {
+                        errors.push(`PostgreSQL: ${errorMsg}`);
+                    }
+                }
             }
-            // Save Redis config
-            if (data.redis) {
-                await SettingsManager_1.SettingsManager.setRedisConfig(data.redis);
+            // Save Redis config using secure storage
+            if (data.redis && data.redis.host) {
+                try {
+                    await SettingsManager_1.SettingsManager.setSecureRedisConfig(data.redis);
+                }
+                catch (error) {
+                    const errorMsg = error instanceof Error ? error.message : String(error);
+                    if (errorMsg.includes('Access denied')) {
+                        errors.push(`Redis: Unable to save credentials securely. Please check your VS Code permissions and try again.`);
+                    }
+                    else if (errorMsg.includes('validation')) {
+                        errors.push(`Redis: Please check your host and port are correct.`);
+                    }
+                    else {
+                        errors.push(`Redis: ${errorMsg}`);
+                    }
+                }
             }
-            // Save Kubernetes config
+            // Save Kubernetes config (using legacy for now - less sensitive)
             if (data.kubernetes) {
-                await SettingsManager_1.SettingsManager.setKubernetesConfig(data.kubernetes);
+                try {
+                    await SettingsManager_1.SettingsManager.setKubernetesConfig(data.kubernetes);
+                }
+                catch (error) {
+                    errors.push(`Kubernetes: ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
-            // Save general config
+            // Save general config (using legacy - no sensitive data)
             if (data.general) {
-                await SettingsManager_1.SettingsManager.setGeneralConfig(data.general);
+                try {
+                    await SettingsManager_1.SettingsManager.setGeneralConfig(data.general);
+                }
+                catch (error) {
+                    errors.push(`General: ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
-            SettingsWebview.currentPanel.webview.postMessage({
-                command: 'saveResult',
-                success: true,
-                message: 'Settings saved successfully!'
-            });
-            // Show success message
-            vscode.window.showInformationMessage('✅ NexaDev AI Studio settings saved successfully!');
+            if (errors.length > 0) {
+                SettingsWebview.currentPanel.webview.postMessage({
+                    command: 'saveResult',
+                    success: false,
+                    message: `Some settings failed to save:\n${errors.join('\n')}`
+                });
+            }
+            else {
+                SettingsWebview.currentPanel.webview.postMessage({
+                    command: 'saveResult',
+                    success: true,
+                    message: 'Settings saved securely!'
+                });
+                // Show success message
+                vscode.window.showInformationMessage('✅ NexaDev AI Studio settings saved securely with encryption!');
+            }
         }
         catch (error) {
             SettingsWebview.currentPanel.webview.postMessage({

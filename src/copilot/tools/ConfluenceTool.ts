@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { CopilotTool, ToolMetadata, ValidationResult } from '../types/ToolTypes';
 import { ToolHelpers } from '../utils/ToolHelpers';
-import { SettingsManager } from '../../settings/SettingsManager';
+import { SimpleSettingsManager } from '../../settings/SimpleSettingsManager';
 import { ChatTokenDetector } from '../../security/ChatTokenDetector';
 
 interface ConfluenceToolInput {
@@ -140,10 +140,10 @@ export class ConfluenceTool implements CopilotTool<ConfluenceToolInput> {
             }
             
             // Check configuration
-            const config = SettingsManager.getConfluenceConfig();
+            const config = await SimpleSettingsManager.getConfluenceConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
-                    new vscode.LanguageModelTextPart('⚠️ Confluence is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI Studio" to set up your connection.')
+                    new vscode.LanguageModelTextPart('⚠️ Confluence is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI" to set up your connection.')
                 ]);
             }
 

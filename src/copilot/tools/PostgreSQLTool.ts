@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { CopilotTool, ToolMetadata, ValidationResult } from '../types/ToolTypes';
 import { ToolHelpers } from '../utils/ToolHelpers';
-import { SettingsManager } from '../../settings/SettingsManager';
+import { SimpleSettingsManager } from '../../settings/SimpleSettingsManager';
 import { PostgreSQLService } from '../../services/postgresql/PostgreSQLService';
 import { ChatTokenDetector } from '../../security/ChatTokenDetector';
 
@@ -14,7 +14,7 @@ interface PostgreSQLToolInput {
 }
 
 export class PostgreSQLTool implements CopilotTool<PostgreSQLToolInput> {
-    readonly id = 'postgresql';
+    readonly id = 'pg';
     readonly displayName = 'PostgreSQL';
     readonly description = 'Execute queries, explore tables, and interact with PostgreSQL databases';
     readonly tags = ['database', 'sql', 'postgresql', 'query'];
@@ -22,9 +22,13 @@ export class PostgreSQLTool implements CopilotTool<PostgreSQLToolInput> {
     private pgService?: PostgreSQLService;
 
     async initialize(): Promise<void> {
-        const config = SettingsManager.getPostgreSQLConfig();
-        if (config) {
-            this.pgService = new PostgreSQLService(config);
+        try {
+            const config = await SimpleSettingsManager.getPostgreSQLConfig();
+            if (config) {
+                this.pgService = new PostgreSQLService(config);
+            }
+        } catch (error) {
+            console.error('Failed to load PostgreSQL configuration:', error);
         }
     }
 
@@ -140,19 +144,19 @@ export class PostgreSQLTool implements CopilotTool<PostgreSQLToolInput> {
                     title: 'List all tables',
                     description: 'Get all tables in the database',
                     input: { action: 'tables' },
-                    command: '#postgresql tables'
+                    command: '#pg tables'
                 },
                 {
                     title: 'Execute SELECT query',
                     description: 'Run a SELECT query with optional limit',
                     input: { action: 'query', query: 'SELECT * FROM users', limit: 10 },
-                    command: '#postgresql query "SELECT * FROM users" limit 10'
+                    command: '#pg query "SELECT * FROM users" limit 10'
                 },
                 {
                     title: 'Describe table structure',
                     description: 'Get detailed schema information for a table',
                     input: { action: 'describe', table: 'users', schema: 'public' },
-                    command: '#postgresql describe users'
+                    command: '#pg describe users'
                 }
             ],
             requiresConfig: ['postgresql.host', 'postgresql.port', 'postgresql.database', 'postgresql.username', 'postgresql.password'],
@@ -177,10 +181,10 @@ export class PostgreSQLTool implements CopilotTool<PostgreSQLToolInput> {
                 ]);
             }
 
-            const config = SettingsManager.getPostgreSQLConfig();
+            const config = await SimpleSettingsManager.getPostgreSQLConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
-                    new vscode.LanguageModelTextPart('⚠️ PostgreSQL is not configured. Please configure your connection in settings.')
+                    new vscode.LanguageModelTextPart('⚠️ PostgreSQL is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI" to set up your connection.')
                 ]);
             }
 

@@ -36,7 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.GitHubTool = void 0;
 const vscode = __importStar(require("vscode"));
 const ToolHelpers_1 = require("../utils/ToolHelpers");
-const SettingsManager_1 = require("../../settings/SettingsManager");
+const SimpleSettingsManager_1 = require("../../settings/SimpleSettingsManager");
 const GitHubService_1 = require("../../services/github/GitHubService");
 const ChatTokenDetector_1 = require("../../security/ChatTokenDetector");
 class GitHubTool {
@@ -46,7 +46,7 @@ class GitHubTool {
     tags = ['git', 'repository', 'issues', 'devops'];
     githubService;
     async initialize() {
-        const config = SettingsManager_1.SettingsManager.getGitHubConfig();
+        const config = await SimpleSettingsManager_1.SimpleSettingsManager.getGitHubConfig();
         if (config) {
             this.githubService = new GitHubService_1.GitHubService(config);
         }
@@ -174,10 +174,10 @@ class GitHubTool {
                 ]);
             }
             // Check configuration
-            const config = SettingsManager_1.SettingsManager.getGitHubConfig();
+            const config = await SimpleSettingsManager_1.SimpleSettingsManager.getGitHubConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
-                    new vscode.LanguageModelTextPart('⚠️ GitHub is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI Studio" to set up your connection.')
+                    new vscode.LanguageModelTextPart('⚠️ GitHub is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI" to set up your connection.')
                 ]);
             }
             // Initialize service if needed

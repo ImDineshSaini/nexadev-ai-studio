@@ -36,7 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.GitLabTool = void 0;
 const vscode = __importStar(require("vscode"));
 const ToolHelpers_1 = require("../utils/ToolHelpers");
-const SettingsManager_1 = require("../../settings/SettingsManager");
+const SimpleSettingsManager_1 = require("../../settings/SimpleSettingsManager");
 const GitLabService_1 = require("../../services/gitlab/GitLabService");
 const ChatTokenDetector_1 = require("../../security/ChatTokenDetector");
 class GitLabTool {
@@ -46,7 +46,7 @@ class GitLabTool {
     tags = ['git', 'repository', 'issues', 'devops'];
     gitlabService;
     async initialize() {
-        const config = SettingsManager_1.SettingsManager.getGitLabConfig();
+        const config = await SimpleSettingsManager_1.SimpleSettingsManager.getGitLabConfig();
         if (config) {
             this.gitlabService = new GitLabService_1.GitLabService(config);
         }
@@ -170,10 +170,10 @@ class GitLabTool {
                 ]);
             }
             // Check configuration
-            const config = SettingsManager_1.SettingsManager.getGitLabConfig();
+            const config = await SimpleSettingsManager_1.SimpleSettingsManager.getGitLabConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
-                    new vscode.LanguageModelTextPart('⚠️ GitLab is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI Studio" to set up your connection.')
+                    new vscode.LanguageModelTextPart('⚠️ GitLab is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI" to set up your connection.')
                 ]);
             }
             // Initialize service if needed

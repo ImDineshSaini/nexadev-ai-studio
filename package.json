@@ -41,7 +41,13 @@
     "marketplace"
   ],
   "activationEvents": [
-    "*"
+    "onLanguage:typescript",
+    "onLanguage:javascript",
+    "onLanguage:python",
+    "onLanguage:java",
+    "onLanguage:sql",
+    "onCommand:nexadev-ai-studio.setup",
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "icon": "images/icon.png",
@@ -55,17 +61,7 @@
     "commands": [
       {
         "command": "nexadev-ai-studio.setup",
-        "title": "Configure NexaDev AI Studio",
-        "category": "NexaDev AI Studio"
-      },
-      {
-        "command": "nexadev-ai-studio.settings.panel",
-        "title": "Open Settings Panel",
-        "category": "NexaDev AI Studio"
-      },
-      {
-        "command": "nexadev-ai-studio.setup.wizard",
-        "title": "Setup Wizard",
+        "title": "Configure NexaDev AI",
         "category": "NexaDev AI Studio"
       },
       {
@@ -514,8 +510,9 @@
         "modelDescription": "Manages Redis cache operations, session storage, and in-memory data structures."
       },
       {
-        "name": "postgresql",
+        "name": "pg",
         "tags": [
+          "pg",
           "postgresql",
           "database",
           "sql",
@@ -523,7 +520,7 @@
         ],
         "displayName": "PostgreSQL: Database Operations",
         "canBeReferencedInPrompt": true,
-        "toolReferenceName": "postgresql",
+        "toolReferenceName": "pg",
         "icon": "database",
         "userDescription": "PostgreSQL database queries and operations",
         "modelDescription": "Executes PostgreSQL database queries, manages tables, and performs SQL operations."
@@ -570,6 +567,7 @@
   },
   "devDependencies": {
     "@types/node": "20.x",
+    "@types/pg": "^8.11.10",
     "@types/vscode": "^1.98.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
@@ -579,6 +577,8 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
-    "mongodb": "^6.18.0"
+    "mongodb": "^6.18.0",
+    "pg": "^8.12.0",
+    "redis": "^4.7.0"
   }
 }

@@ -24,6 +24,9 @@ export interface UserPermissions {
         jira: ServicePermissions & ResourcePermissions;
         confluence: ServicePermissions & ResourcePermissions;
         gitlab: ServicePermissions & ResourcePermissions;
+        redis: ServicePermissions & ResourcePermissions;
+        postgresql: ServicePermissions & ResourcePermissions;
+        mongodb: ServicePermissions & ResourcePermissions;
     };
     features: {
         crossPlatformQueries: boolean;

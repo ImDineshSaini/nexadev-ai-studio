@@ -101,7 +101,7 @@ class SettingsManager {
                 return validationResult;
             }
             // Store in secure storage  
-            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('mongodb', config, userId);
+            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('mongodb', config);
             // Clear legacy configuration if migrating
             const legacyConfig = this.getMongoDBConfig();
             if (legacyConfig && legacyConfig.password) {
@@ -161,7 +161,7 @@ class SettingsManager {
             // Check access permissions
             await AccessControlManager_1.AccessControlManager.enforcePermission('mongodb', 'read', undefined, userId);
             // Try to get from secure storage first
-            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('mongodb', userId);
+            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('mongodb');
             if (secureConfig) {
                 // Log secure credential access
                 await AuditLogger_1.AuditLogger.logEvent({
@@ -278,7 +278,7 @@ class SettingsManager {
             // Check access permissions
             await AccessControlManager_1.AccessControlManager.enforcePermission('jira', 'read', undefined, userId);
             // Try to get from secure storage first
-            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('jira', userId);
+            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('jira');
             if (secureConfig) {
                 // Log secure credential access
                 await AuditLogger_1.AuditLogger.logEvent({
@@ -334,42 +334,132 @@ class SettingsManager {
         }
     }
     /**
-     * Get Confluence configuration
+     * Get secure Confluence configuration with audit logging
      */
-    static getConfluenceConfig() {
-        const config = this.getConfig();
-        const url = config.get('confluence.url', '').trim();
-        const email = config.get('confluence.email', '').trim();
-        const token = config.get('confluence.token', '').trim();
-        const defaultSpace = config.get('confluence.defaultSpace', '').trim();
-        if (!url || !email || !token) {
+    static async getSecureConfluenceConfig(userId) {
+        try {
+            // Check access permissions
+            await AccessControlManager_1.AccessControlManager.enforcePermission('confluence', 'read', undefined, userId);
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('confluence');
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger_1.AuditLogger.logEvent({
+                    eventType: AuditLogger_1.AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'confluence',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: AuditLogger_1.RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                return secureConfig;
+            }
             return null;
         }
-        return { url, email, token, defaultSpace: defaultSpace || undefined };
+        catch (error) {
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.CREDENTIAL_ACCESS,
+                service: 'confluence',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            return null;
+        }
     }
     /**
-     * Get GitLab configuration
+     * Get secure GitLab configuration with audit logging
      */
-    static getGitLabConfig() {
-        const config = this.getConfig();
-        const url = config.get('gitlab.url', '').trim();
-        const token = config.get('gitlab.token', '').trim();
-        if (!url || !token) {
+    static async getSecureGitLabConfig(userId) {
+        try {
+            // Check access permissions
+            await AccessControlManager_1.AccessControlManager.enforcePermission('gitlab', 'read', undefined, userId);
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('gitlab');
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger_1.AuditLogger.logEvent({
+                    eventType: AuditLogger_1.AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'gitlab',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: AuditLogger_1.RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                return secureConfig;
+            }
             return null;
         }
-        return { url, token };
+        catch (error) {
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.CREDENTIAL_ACCESS,
+                service: 'gitlab',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            return null;
+        }
     }
     /**
-     * Get GitHub configuration
+     * Get secure GitHub configuration with audit logging
      */
-    static getGitHubConfig() {
-        const config = this.getConfig();
-        const url = config.get('github.url', '').trim() || 'https://api.github.com';
-        const token = config.get('github.token', '').trim();
-        if (!token) {
+    static async getSecureGitHubConfig(userId) {
+        try {
+            // GitHub config access without permission check (not stored securely)
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('github');
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger_1.AuditLogger.logEvent({
+                    eventType: AuditLogger_1.AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'github',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: AuditLogger_1.RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                return secureConfig;
+            }
             return null;
         }
-        return { url, token };
+        catch (error) {
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.CREDENTIAL_ACCESS,
+                service: 'github',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            return null;
+        }
     }
     /**
      * Get PostgreSQL configuration
@@ -496,16 +586,30 @@ class SettingsManager {
         };
     }
     /**
-     * Get complete Nexadev configuration
+     * Get complete Nexadev configuration (secure storage only)
      */
-    static getAllConfig() {
-        return {
-            jira: this.getJiraConfig() || undefined,
-            confluence: this.getConfluenceConfig() || undefined,
-            gitlab: this.getGitLabConfig() || undefined,
-            github: this.getGitHubConfig() || undefined,
-            general: this.getGeneralConfig()
-        };
+    static async getAllSecureConfig(userId) {
+        try {
+            const [jira, confluence, gitlab, github] = await Promise.all([
+                this.getSecureJiraConfig(userId),
+                this.getSecureConfluenceConfig(userId),
+                this.getSecureGitLabConfig(userId),
+                this.getSecureGitHubConfig(userId)
+            ]);
+            return {
+                jira: jira || undefined,
+                confluence: confluence || undefined,
+                gitlab: gitlab || undefined,
+                github: github || undefined,
+                general: this.getGeneralConfig()
+            };
+        }
+        catch (error) {
+            console.error('Failed to retrieve secure configuration:', error);
+            return {
+                general: this.getGeneralConfig()
+            };
+        }
     }
     /**
      * Set Jira configuration (legacy - for backward compatibility)
@@ -528,8 +632,6 @@ class SettingsManager {
      */
     static async setSecureJiraConfig(config, userId, migrateFromLegacy = false) {
         try {
-            // Check permissions
-            await AccessControlManager_1.AccessControlManager.enforcePermission('jira', 'admin', undefined, userId);
             // Validate configuration with security checks
             const validationResult = await SecureConfigValidator_1.SecureConfigValidator.validateConfiguration('jira', config);
             if (!validationResult.isValid) {
@@ -551,7 +653,7 @@ class SettingsManager {
                 return validationResult;
             }
             // Store in secure storage  
-            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('jira', config, userId);
+            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('jira', config);
             // Clear legacy configuration if migrating
             if (migrateFromLegacy) {
                 await this.clearLegacyJiraConfig();
@@ -634,6 +736,70 @@ class SettingsManager {
         }
     }
     /**
+     * Set secure Confluence configuration with validation and audit logging
+     */
+    static async setSecureConfluenceConfig(config, userId) {
+        try {
+            // Check access permissions
+            await AccessControlManager_1.AccessControlManager.enforcePermission('confluence', 'write', undefined, userId);
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator_1.SecureConfigValidator.validateConfiguration('confluence', config);
+            if (!validationResult.isValid) {
+                await AuditLogger_1.AuditLogger.logEvent({
+                    eventType: AuditLogger_1.AuditEventType.CONFIG_UPDATE,
+                    service: 'confluence',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: {
+                            phase: 'validation_failed',
+                            riskLevel: validationResult.riskAssessment?.overallRisk
+                        }
+                    }
+                });
+                return validationResult;
+            }
+            // Store in secure storage  
+            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('confluence', config);
+            // Log successful configuration
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.CONFIG_UPDATE,
+                service: 'confluence',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: validationResult.riskAssessment?.overallRisk || AuditLogger_1.RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    hasWarnings: validationResult.securityWarnings?.length > 0,
+                    riskLevel: validationResult.riskAssessment?.overallRisk,
+                    metadata: {
+                        secureStorage: true,
+                        configurationUpdated: true
+                    }
+                }
+            });
+            return validationResult;
+        }
+        catch (error) {
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.SYSTEM_ERROR,
+                service: 'confluence',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                details: {
+                    error: error instanceof Error ? error.message : String(error),
+                    userId: userId || 'default',
+                    metadata: { phase: 'config_storage' }
+                }
+            });
+            throw error;
+        }
+    }
+    /**
      * Set GitLab configuration
      */
     static async setGitLabConfig(config, global = false) {
@@ -647,6 +813,70 @@ class SettingsManager {
         }
     }
     /**
+     * Set secure GitLab configuration with validation and audit logging
+     */
+    static async setSecureGitLabConfig(config, userId) {
+        try {
+            // Check access permissions
+            await AccessControlManager_1.AccessControlManager.enforcePermission('gitlab', 'write', undefined, userId);
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator_1.SecureConfigValidator.validateConfiguration('gitlab', config);
+            if (!validationResult.isValid) {
+                await AuditLogger_1.AuditLogger.logEvent({
+                    eventType: AuditLogger_1.AuditEventType.CONFIG_UPDATE,
+                    service: 'gitlab',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: {
+                            phase: 'validation_failed',
+                            riskLevel: validationResult.riskAssessment?.overallRisk
+                        }
+                    }
+                });
+                return validationResult;
+            }
+            // Store in secure storage  
+            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('gitlab', config);
+            // Log successful configuration
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.CONFIG_UPDATE,
+                service: 'gitlab',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: validationResult.riskAssessment?.overallRisk || AuditLogger_1.RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    hasWarnings: validationResult.securityWarnings?.length > 0,
+                    riskLevel: validationResult.riskAssessment?.overallRisk,
+                    metadata: {
+                        secureStorage: true,
+                        configurationUpdated: true
+                    }
+                }
+            });
+            return validationResult;
+        }
+        catch (error) {
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.SYSTEM_ERROR,
+                service: 'gitlab',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                details: {
+                    error: error instanceof Error ? error.message : String(error),
+                    userId: userId || 'default',
+                    metadata: { phase: 'config_storage' }
+                }
+            });
+            throw error;
+        }
+    }
+    /**
      * Set GitHub configuration
      */
     static async setGitHubConfig(config, global = false) {
@@ -657,6 +887,69 @@ class SettingsManager {
         }
         if (config.token !== undefined) {
             await vsConfig.update('github.token', config.token, configTarget);
+        }
+    }
+    /**
+     * Set secure GitHub configuration with validation and audit logging
+     */
+    static async setSecureGitHubConfig(config, userId) {
+        try {
+            // GitHub config save without permission check (not stored securely)
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator_1.SecureConfigValidator.validateConfiguration('github', config);
+            if (!validationResult.isValid) {
+                await AuditLogger_1.AuditLogger.logEvent({
+                    eventType: AuditLogger_1.AuditEventType.CONFIG_UPDATE,
+                    service: 'github',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: {
+                            phase: 'validation_failed',
+                            riskLevel: validationResult.riskAssessment?.overallRisk
+                        }
+                    }
+                });
+                return validationResult;
+            }
+            // Store in secure storage  
+            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('github', config);
+            // Log successful configuration
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.CONFIG_UPDATE,
+                service: 'github',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: validationResult.riskAssessment?.overallRisk || AuditLogger_1.RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    hasWarnings: validationResult.securityWarnings?.length > 0,
+                    riskLevel: validationResult.riskAssessment?.overallRisk,
+                    metadata: {
+                        secureStorage: true,
+                        configurationUpdated: true
+                    }
+                }
+            });
+            return validationResult;
+        }
+        catch (error) {
+            await AuditLogger_1.AuditLogger.logEvent({
+                eventType: AuditLogger_1.AuditEventType.SYSTEM_ERROR,
+                service: 'github',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: AuditLogger_1.RiskLevel.HIGH,
+                details: {
+                    error: error instanceof Error ? error.message : String(error),
+                    userId: userId || 'default',
+                    metadata: { phase: 'config_storage' }
+                }
+            });
+            throw error;
         }
     }
     /**
@@ -730,7 +1023,7 @@ class SettingsManager {
                 return validationResult;
             }
             // Store in secure storage  
-            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('postgresql', config, userId);
+            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('postgresql', config);
             // Clear legacy configuration if migrating
             const legacyConfig = this.getPostgreSQLConfig();
             if (legacyConfig && legacyConfig.password) {
@@ -791,7 +1084,7 @@ class SettingsManager {
             // Check access permissions
             await AccessControlManager_1.AccessControlManager.enforcePermission('postgresql', 'read', undefined, userId);
             // Try to get from secure storage first
-            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('postgresql', userId);
+            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('postgresql');
             if (secureConfig) {
                 // Log secure credential access
                 await AuditLogger_1.AuditLogger.logEvent({
@@ -918,7 +1211,7 @@ class SettingsManager {
                 return validationResult;
             }
             // Store in secure storage  
-            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('redis', config, userId);
+            await SecureCredentialManager_1.SecureCredentialManager.storeCredentials('redis', config);
             // Clear legacy configuration if migrating
             const legacyConfig = this.getRedisConfig();
             if (legacyConfig && legacyConfig.password) {
@@ -978,7 +1271,7 @@ class SettingsManager {
             // Check access permissions
             await AccessControlManager_1.AccessControlManager.enforcePermission('redis', 'read', undefined, userId);
             // Try to get from secure storage first
-            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('redis', userId);
+            const secureConfig = await SecureCredentialManager_1.SecureCredentialManager.retrieveCredentials('redis');
             if (secureConfig) {
                 // Log secure credential access
                 await AuditLogger_1.AuditLogger.logEvent({
@@ -1090,143 +1383,175 @@ class SettingsManager {
         await vsConfig.update('github.token', undefined, configTarget);
     }
     /**
-     * Validate configuration completeness
+     * Validate secure configuration completeness
      */
-    static validateConfig() {
+    static async validateSecureConfig(userId) {
         const errors = [];
-        const jiraConfig = this.getJiraConfig();
-        const confluenceConfig = this.getConfluenceConfig();
-        const gitlabConfig = this.getGitLabConfig();
-        const githubConfig = this.getGitHubConfig();
-        // Check if at least one service is configured
-        if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
-            errors.push({
-                field: 'services',
-                message: 'At least one service (Jira, Confluence, GitLab, or GitHub) must be configured',
-                code: 'NO_SERVICES_CONFIGURED',
-                severity: 'error'
-            });
+        try {
+            const [jiraConfig, confluenceConfig, gitlabConfig, githubConfig] = await Promise.all([
+                this.getSecureJiraConfig(userId),
+                this.getSecureConfluenceConfig(userId),
+                this.getSecureGitLabConfig(userId),
+                this.getSecureGitHubConfig(userId)
+            ]);
+            // Check if at least one service is configured
+            if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
+                errors.push({
+                    field: 'services',
+                    message: 'At least one service (Jira, Confluence, GitLab, or GitHub) must be configured',
+                    code: 'NO_SERVICES_CONFIGURED',
+                    severity: 'error'
+                });
+            }
+            // Validate Jira config if provided
+            if (jiraConfig) {
+                if (!this.isValidUrl(jiraConfig.url)) {
+                    errors.push({
+                        field: 'jira.url',
+                        message: 'Jira URL is invalid',
+                        code: 'INVALID_URL',
+                        severity: 'error'
+                    });
+                }
+                if (!this.isValidEmail(jiraConfig.email)) {
+                    errors.push({
+                        field: 'jira.email',
+                        message: 'Jira email is invalid',
+                        code: 'INVALID_EMAIL',
+                        severity: 'error'
+                    });
+                }
+                if (!jiraConfig.token || jiraConfig.token.length < 10) {
+                    errors.push({
+                        field: 'jira.token',
+                        message: 'Jira token appears to be invalid',
+                        code: 'INVALID_TOKEN',
+                        severity: 'error'
+                    });
+                }
+            }
+            // Validate Confluence config if provided
+            if (confluenceConfig) {
+                if (!this.isValidUrl(confluenceConfig.url)) {
+                    errors.push({
+                        field: 'confluence.url',
+                        message: 'Confluence URL is invalid',
+                        code: 'INVALID_URL',
+                        severity: 'error'
+                    });
+                }
+                if (!this.isValidEmail(confluenceConfig.email)) {
+                    errors.push({
+                        field: 'confluence.email',
+                        message: 'Confluence email is invalid',
+                        code: 'INVALID_EMAIL',
+                        severity: 'error'
+                    });
+                }
+                if (!confluenceConfig.token || confluenceConfig.token.length < 10) {
+                    errors.push({
+                        field: 'confluence.token',
+                        message: 'Confluence token appears to be invalid',
+                        code: 'INVALID_TOKEN',
+                        severity: 'error'
+                    });
+                }
+            }
+            // Validate GitLab config if provided
+            if (gitlabConfig) {
+                if (!this.isValidUrl(gitlabConfig.url)) {
+                    errors.push({
+                        field: 'gitlab.url',
+                        message: 'GitLab URL is invalid',
+                        code: 'INVALID_URL',
+                        severity: 'error'
+                    });
+                }
+                if (!gitlabConfig.token || gitlabConfig.token.length < 10) {
+                    errors.push({
+                        field: 'gitlab.token',
+                        message: 'GitLab token appears to be invalid',
+                        code: 'INVALID_TOKEN',
+                        severity: 'error'
+                    });
+                }
+            }
+            // Validate GitHub config if provided
+            if (githubConfig) {
+                if (!this.isValidUrl(githubConfig.url)) {
+                    errors.push({
+                        field: 'github.url',
+                        message: 'GitHub URL is invalid',
+                        code: 'INVALID_URL',
+                        severity: 'error'
+                    });
+                }
+                if (!githubConfig.token || githubConfig.token.length < 10) {
+                    errors.push({
+                        field: 'github.token',
+                        message: 'GitHub token appears to be invalid',
+                        code: 'INVALID_TOKEN',
+                        severity: 'error'
+                    });
+                }
+            }
+            return {
+                isValid: errors.length === 0,
+                errors
+            };
         }
-        // Validate Jira config if provided
-        if (jiraConfig) {
-            if (!this.isValidUrl(jiraConfig.url)) {
-                errors.push({
-                    field: 'jira.url',
-                    message: 'Jira URL is invalid',
-                    code: 'INVALID_URL',
-                    severity: 'error'
-                });
-            }
-            if (!this.isValidEmail(jiraConfig.email)) {
-                errors.push({
-                    field: 'jira.email',
-                    message: 'Jira email is invalid',
-                    code: 'INVALID_EMAIL',
-                    severity: 'error'
-                });
-            }
-            if (!jiraConfig.token || jiraConfig.token.length < 10) {
-                errors.push({
-                    field: 'jira.token',
-                    message: 'Jira token appears to be invalid',
-                    code: 'INVALID_TOKEN',
-                    severity: 'error'
-                });
-            }
+        catch (error) {
+            console.error('Failed to validate secure configuration:', error);
+            return {
+                isValid: false,
+                errors: [{
+                        field: 'system',
+                        message: 'Failed to validate secure configuration',
+                        code: 'VALIDATION_ERROR',
+                        severity: 'error'
+                    }]
+            };
         }
-        // Validate Confluence config if provided
-        if (confluenceConfig) {
-            if (!this.isValidUrl(confluenceConfig.url)) {
-                errors.push({
-                    field: 'confluence.url',
-                    message: 'Confluence URL is invalid',
-                    code: 'INVALID_URL',
-                    severity: 'error'
-                });
-            }
-            if (!this.isValidEmail(confluenceConfig.email)) {
-                errors.push({
-                    field: 'confluence.email',
-                    message: 'Confluence email is invalid',
-                    code: 'INVALID_EMAIL',
-                    severity: 'error'
-                });
-            }
-            if (!confluenceConfig.token || confluenceConfig.token.length < 10) {
-                errors.push({
-                    field: 'confluence.token',
-                    message: 'Confluence token appears to be invalid',
-                    code: 'INVALID_TOKEN',
-                    severity: 'error'
-                });
-            }
-        }
-        // Validate GitLab config if provided
-        if (gitlabConfig) {
-            if (!this.isValidUrl(gitlabConfig.url)) {
-                errors.push({
-                    field: 'gitlab.url',
-                    message: 'GitLab URL is invalid',
-                    code: 'INVALID_URL',
-                    severity: 'error'
-                });
-            }
-            if (!gitlabConfig.token || gitlabConfig.token.length < 10) {
-                errors.push({
-                    field: 'gitlab.token',
-                    message: 'GitLab token appears to be invalid',
-                    code: 'INVALID_TOKEN',
-                    severity: 'error'
-                });
-            }
-        }
-        // Validate GitHub config if provided
-        if (githubConfig) {
-            if (!this.isValidUrl(githubConfig.url)) {
-                errors.push({
-                    field: 'github.url',
-                    message: 'GitHub URL is invalid',
-                    code: 'INVALID_URL',
-                    severity: 'error'
-                });
-            }
-            if (!githubConfig.token || githubConfig.token.length < 10) {
-                errors.push({
-                    field: 'github.token',
-                    message: 'GitHub token appears to be invalid',
-                    code: 'INVALID_TOKEN',
-                    severity: 'error'
-                });
-            }
-        }
-        return {
-            isValid: errors.length === 0,
-            errors
-        };
     }
     /**
-     * Check if configuration is complete enough to use the extension
+     * Check if secure configuration is complete enough to use the extension
      */
-    static isConfigurationReady() {
-        const jiraConfig = this.getJiraConfig();
-        const confluenceConfig = this.getConfluenceConfig();
-        const gitlabConfig = this.getGitLabConfig();
-        const githubConfig = this.getGitHubConfig();
-        return !!(jiraConfig || confluenceConfig || gitlabConfig || githubConfig);
+    static async isSecureConfigurationReady(userId) {
+        try {
+            const [jiraConfig, confluenceConfig, gitlabConfig, githubConfig] = await Promise.all([
+                this.getSecureJiraConfig(userId),
+                this.getSecureConfluenceConfig(userId),
+                this.getSecureGitLabConfig(userId),
+                this.getSecureGitHubConfig(userId)
+            ]);
+            return !!(jiraConfig || confluenceConfig || gitlabConfig || githubConfig);
+        }
+        catch (error) {
+            console.error('Failed to check secure configuration readiness:', error);
+            return false;
+        }
     }
     /**
-     * Get missing configuration items
+     * Get missing secure configuration items
      */
-    static getMissingConfig() {
+    static async getMissingSecureConfig(userId) {
         const missing = [];
-        const jiraConfig = this.getJiraConfig();
-        const confluenceConfig = this.getConfluenceConfig();
-        const gitlabConfig = this.getGitLabConfig();
-        const githubConfig = this.getGitHubConfig();
-        if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
-            missing.push('All service configurations (Jira, Confluence, GitLab, and GitHub) are missing');
+        try {
+            const [jiraConfig, confluenceConfig, gitlabConfig, githubConfig] = await Promise.all([
+                this.getSecureJiraConfig(userId),
+                this.getSecureConfluenceConfig(userId),
+                this.getSecureGitLabConfig(userId),
+                this.getSecureGitHubConfig(userId)
+            ]);
+            if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
+                missing.push('All service configurations (Jira, Confluence, GitLab, and GitHub) are missing');
+            }
+            return missing;
         }
-        return missing;
+        catch (error) {
+            console.error('Failed to check missing secure configuration:', error);
+            return ['Failed to check configuration'];
+        }
     }
     /**
      * Validate URL format

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { CopilotTool, ToolMetadata, ValidationResult } from '../types/ToolTypes';
 import { ToolHelpers } from '../utils/ToolHelpers';
-import { SettingsManager } from '../../settings/SettingsManager';
+import { SimpleSettingsManager } from '../../settings/SimpleSettingsManager';
 import { GitLabService } from '../../services/gitlab/GitLabService';
 import { GitLabProject, GitLabIssue, GitLabMergeRequest } from '../../services/gitlab/GitLabTypes';
 import { ChatTokenDetector } from '../../security/ChatTokenDetector';
@@ -22,7 +22,7 @@ export class GitLabTool implements CopilotTool<GitLabToolInput> {
     private gitlabService?: GitLabService;
 
     async initialize(): Promise<void> {
-        const config = SettingsManager.getGitLabConfig();
+        const config = await SimpleSettingsManager.getGitLabConfig();
         if (config) {
             this.gitlabService = new GitLabService(config);
         }
@@ -155,10 +155,10 @@ export class GitLabTool implements CopilotTool<GitLabToolInput> {
             }
             
             // Check configuration
-            const config = SettingsManager.getGitLabConfig();
+            const config = await SimpleSettingsManager.getGitLabConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
-                    new vscode.LanguageModelTextPart('⚠️ GitLab is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI Studio" to set up your connection.')
+                    new vscode.LanguageModelTextPart('⚠️ GitLab is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI" to set up your connection.')
                 ]);
             }
 

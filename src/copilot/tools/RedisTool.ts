@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { CopilotTool, ToolMetadata, ValidationResult } from '../types/ToolTypes';
 import { ToolHelpers } from '../utils/ToolHelpers';
-import { SettingsManager } from '../../settings/SettingsManager';
+import { SimpleSettingsManager } from '../../settings/SimpleSettingsManager';
 import { RedisService } from '../../services/redis/RedisService';
 import { ChatTokenDetector } from '../../security/ChatTokenDetector';
 
@@ -23,9 +23,14 @@ export class RedisTool implements CopilotTool<RedisToolInput> {
     private redisService?: RedisService;
 
     async initialize(): Promise<void> {
-        const config = SettingsManager.getRedisConfig();
-        if (config) {
-            this.redisService = new RedisService(config);
+        try {
+            // Try secure storage first, fallback to legacy
+            const config = await SimpleSettingsManager.getRedisConfig();
+            if (config) {
+                this.redisService = new RedisService(config);
+            }
+        } catch (error) {
+            console.error('Failed to load Redis configuration:', error);
         }
     }
 
@@ -176,7 +181,7 @@ export class RedisTool implements CopilotTool<RedisToolInput> {
                 ]);
             }
 
-            const config = SettingsManager.getRedisConfig();
+            const config = await SimpleSettingsManager.getRedisConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
                     new vscode.LanguageModelTextPart('⚠️ Redis is not configured. Please configure your connection in settings.')

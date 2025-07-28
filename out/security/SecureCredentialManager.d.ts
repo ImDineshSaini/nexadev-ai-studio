@@ -1,70 +1,44 @@
 import * as vscode from 'vscode';
-export interface SecureTokenConfig {
-    token: string;
-    expiresAt?: Date;
-    refreshToken?: string;
-    lastRotated: Date;
-    rotationInterval: number;
-    encryptionVersion: string;
+export interface CredentialData {
+    [key: string]: any;
 }
-export interface CredentialMetadata {
+export interface StoredCredential {
     service: string;
-    userId: string;
-    createdAt: Date;
-    lastAccessed: Date;
-    accessCount: number;
-    isEncrypted: boolean;
+    data: CredentialData;
+    createdAt: string;
+    lastAccessed: string;
 }
 export declare class SecureCredentialManager {
-    private static readonly ENCRYPTION_ALGORITHM;
-    private static readonly KEY_DERIVATION_ITERATIONS;
-    private static readonly ENCRYPTION_VERSION;
     private static _secretStorage;
     static initialize(secretStorage: vscode.SecretStorage): void;
     private static get secretStorage();
     /**
-     * Store encrypted credentials with metadata
+     * Store credentials in plain text
      */
-    static storeCredentials(service: string, credentials: any, userId?: string): Promise<void>;
+    static storeCredentials(service: string, credentials: CredentialData): Promise<void>;
     /**
-     * Retrieve and decrypt credentials
+     * Retrieve credentials in plain text
      */
-    static retrieveCredentials(service: string, userId?: string): Promise<any | null>;
+    static retrieveCredentials(service: string): Promise<CredentialData | null>;
     /**
      * Remove credentials
      */
-    static removeCredentials(service: string, userId?: string): Promise<void>;
+    static removeCredentials(service: string): Promise<void>;
     /**
-     * List all stored credential services
+     * Check if credentials exist
      */
-    static listCredentialServices(): Promise<string[]>;
+    static hasCredentials(service: string): Promise<boolean>;
     /**
-     * Get credential metadata without accessing the actual credentials
+     * Get credential metadata (simplified)
      */
-    static getCredentialMetadata(service: string, userId?: string): Promise<CredentialMetadata | null>;
+    static getCredentialMetadata(service: string): Promise<any | null>;
     /**
-     * Check if credentials need rotation
+     * Check if credentials need rotation (always false for now)
      */
-    static needsRotation(service: string, userId?: string): Promise<boolean>;
+    static needsRotation(service: string): Promise<boolean>;
     /**
-     * Encrypt credentials using AES-256-GCM
+     * Debug method to list all stored credential keys
      */
-    private static encryptCredentials;
-    /**
-     * Decrypt credentials
-     */
-    private static decryptCredentials;
-    /**
-     * Derive encryption key from VS Code context
-     */
-    private static deriveEncryptionKey;
-    /**
-     * Generate consistent key for credential storage
-     */
-    private static getCredentialKey;
-    /**
-     * Update credential index
-     */
-    private static updateCredentialIndex;
+    static debugListAllCredentials(): Promise<void>;
 }
 //# sourceMappingURL=SecureCredentialManager.d.ts.map

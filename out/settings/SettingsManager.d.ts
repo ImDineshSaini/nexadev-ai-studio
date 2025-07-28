@@ -43,17 +43,17 @@ export declare class SettingsManager {
      */
     static getSecureJiraConfig(userId?: string): Promise<JiraConfig | null>;
     /**
-     * Get Confluence configuration
+     * Get secure Confluence configuration with audit logging
      */
-    static getConfluenceConfig(): ConfluenceConfig | null;
+    static getSecureConfluenceConfig(userId?: string): Promise<ConfluenceConfig | null>;
     /**
-     * Get GitLab configuration
+     * Get secure GitLab configuration with audit logging
      */
-    static getGitLabConfig(): GitLabConfig | null;
+    static getSecureGitLabConfig(userId?: string): Promise<GitLabConfig | null>;
     /**
-     * Get GitHub configuration
+     * Get secure GitHub configuration with audit logging
      */
-    static getGitHubConfig(): GitHubConfig | null;
+    static getSecureGitHubConfig(userId?: string): Promise<GitHubConfig | null>;
     /**
      * Get PostgreSQL configuration
      */
@@ -75,9 +75,9 @@ export declare class SettingsManager {
      */
     static getGeneralConfig(): GeneralConfig;
     /**
-     * Get complete Nexadev configuration
+     * Get complete Nexadev configuration (secure storage only)
      */
-    static getAllConfig(): Partial<NexadevConfig>;
+    static getAllSecureConfig(userId?: string): Promise<Partial<NexadevConfig>>;
     /**
      * Set Jira configuration (legacy - for backward compatibility)
      */
@@ -95,13 +95,25 @@ export declare class SettingsManager {
      */
     static setConfluenceConfig(config: Partial<ConfluenceConfig>, global?: boolean): Promise<void>;
     /**
+     * Set secure Confluence configuration with validation and audit logging
+     */
+    static setSecureConfluenceConfig(config: ConfluenceConfig, userId?: string): Promise<ValidationResult>;
+    /**
      * Set GitLab configuration
      */
     static setGitLabConfig(config: Partial<GitLabConfig>, global?: boolean): Promise<void>;
     /**
+     * Set secure GitLab configuration with validation and audit logging
+     */
+    static setSecureGitLabConfig(config: GitLabConfig, userId?: string): Promise<ValidationResult>;
+    /**
      * Set GitHub configuration
      */
     static setGitHubConfig(config: Partial<GitHubConfig>, global?: boolean): Promise<void>;
+    /**
+     * Set secure GitHub configuration with validation and audit logging
+     */
+    static setSecureGitHubConfig(config: GitHubConfig, userId?: string): Promise<ValidationResult>;
     /**
      * Set PostgreSQL configuration (legacy - for backward compatibility)
      */
@@ -147,17 +159,17 @@ export declare class SettingsManager {
      */
     static clearAllConfig(global?: boolean): Promise<void>;
     /**
-     * Validate configuration completeness
+     * Validate secure configuration completeness
      */
-    static validateConfig(): ValidationResult;
+    static validateSecureConfig(userId?: string): Promise<ValidationResult>;
     /**
-     * Check if configuration is complete enough to use the extension
+     * Check if secure configuration is complete enough to use the extension
      */
-    static isConfigurationReady(): boolean;
+    static isSecureConfigurationReady(userId?: string): Promise<boolean>;
     /**
-     * Get missing configuration items
+     * Get missing secure configuration items
      */
-    static getMissingConfig(): string[];
+    static getMissingSecureConfig(userId?: string): Promise<string[]>;
     /**
      * Validate URL format
      */

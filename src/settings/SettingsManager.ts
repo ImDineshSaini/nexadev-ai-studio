@@ -73,7 +73,7 @@ export class SettingsManager {
             }
             
             // Store in secure storage  
-            await SecureCredentialManager.storeCredentials('mongodb', config, userId);
+            await SecureCredentialManager.storeCredentials('mongodb', config);
             
             // Clear legacy configuration if migrating
             const legacyConfig = this.getMongoDBConfig();
@@ -140,7 +140,7 @@ export class SettingsManager {
             await AccessControlManager.enforcePermission('mongodb', 'read', undefined, userId);
             
             // Try to get from secure storage first
-            const secureConfig = await SecureCredentialManager.retrieveCredentials('mongodb', userId);
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('mongodb');
             
             if (secureConfig) {
                 // Log secure credential access
@@ -157,7 +157,7 @@ export class SettingsManager {
                     }
                 });
                 
-                return secureConfig;
+                return secureConfig as import('../types/ConfigTypes').MongoDBConfig;
             }
             
             // Fallback to legacy configuration (for migration)
@@ -274,7 +274,7 @@ export class SettingsManager {
             await AccessControlManager.enforcePermission('jira', 'read', undefined, userId);
             
             // Try to get from secure storage first
-            const secureConfig = await SecureCredentialManager.retrieveCredentials('jira', userId);
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('jira');
             
             if (secureConfig) {
                 // Log secure credential access
@@ -291,7 +291,7 @@ export class SettingsManager {
                     }
                 });
                 
-                return secureConfig;
+                return secureConfig as JiraConfig;
             }
             
             // Fallback to legacy configuration
@@ -337,50 +337,149 @@ export class SettingsManager {
     }
 
     /**
-     * Get Confluence configuration
+     * Get secure Confluence configuration with audit logging
      */
-    static getConfluenceConfig(): ConfluenceConfig | null {
-        const config = this.getConfig();
-        const url = config.get<string>('confluence.url', '').trim();
-        const email = config.get<string>('confluence.email', '').trim();
-        const token = config.get<string>('confluence.token', '').trim();
-        const defaultSpace = config.get<string>('confluence.defaultSpace', '').trim();
-
-        if (!url || !email || !token) {
+    static async getSecureConfluenceConfig(userId?: string): Promise<ConfluenceConfig | null> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('confluence', 'read', undefined, userId);
+            
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('confluence');
+            
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'confluence',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                
+                return secureConfig as ConfluenceConfig;
+            }
+            
+            return null;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CREDENTIAL_ACCESS,
+                service: 'confluence',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
             return null;
         }
-
-        return { url, email, token, defaultSpace: defaultSpace || undefined };
     }
 
     /**
-     * Get GitLab configuration
+     * Get secure GitLab configuration with audit logging
      */
-    static getGitLabConfig(): GitLabConfig | null {
-        const config = this.getConfig();
-        const url = config.get<string>('gitlab.url', '').trim();
-        const token = config.get<string>('gitlab.token', '').trim();
-
-        if (!url || !token) {
+    static async getSecureGitLabConfig(userId?: string): Promise<GitLabConfig | null> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('gitlab', 'read', undefined, userId);
+            
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('gitlab');
+            
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'gitlab',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                
+                return secureConfig as GitLabConfig;
+            }
+            
+            return null;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CREDENTIAL_ACCESS,
+                service: 'gitlab',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
             return null;
         }
-
-        return { url, token };
     }
 
     /**
-     * Get GitHub configuration
+     * Get secure GitHub configuration with audit logging
      */
-    static getGitHubConfig(): GitHubConfig | null {
-        const config = this.getConfig();
-        const url = config.get<string>('github.url', '').trim() || 'https://api.github.com';
-        const token = config.get<string>('github.token', '').trim();
-
-        if (!token) {
+    static async getSecureGitHubConfig(userId?: string): Promise<GitHubConfig | null> {
+        try {
+            // GitHub config access without permission check (not stored securely)
+            
+            // Try to get from secure storage first
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('github');
+            
+            if (secureConfig) {
+                // Log secure credential access
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CREDENTIAL_ACCESS,
+                    service: 'github',
+                    action: 'retrieve_secure_config',
+                    result: 'success',
+                    riskLevel: RiskLevel.LOW,
+                    details: {
+                        userId: userId || 'default',
+                        source: 'secure_storage',
+                        metadata: { configAccess: true }
+                    }
+                });
+                
+                return secureConfig as GitHubConfig;
+            }
+            
+            return null;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CREDENTIAL_ACCESS,
+                service: 'github',
+                action: 'retrieve_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    userId: userId || 'default',
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                    metadata: { exception: true }
+                }
+            });
+            
             return null;
         }
-
-        return { url, token };
     }
 
     /**
@@ -523,16 +622,30 @@ export class SettingsManager {
     }
 
     /**
-     * Get complete Nexadev configuration
+     * Get complete Nexadev configuration (secure storage only)
      */
-    static getAllConfig(): Partial<NexadevConfig> {
-        return {
-            jira: this.getJiraConfig() || undefined,
-            confluence: this.getConfluenceConfig() || undefined,
-            gitlab: this.getGitLabConfig() || undefined,
-            github: this.getGitHubConfig() || undefined,
-            general: this.getGeneralConfig()
-        };
+    static async getAllSecureConfig(userId?: string): Promise<Partial<NexadevConfig>> {
+        try {
+            const [jira, confluence, gitlab, github] = await Promise.all([
+                this.getSecureJiraConfig(userId),
+                this.getSecureConfluenceConfig(userId),
+                this.getSecureGitLabConfig(userId),
+                this.getSecureGitHubConfig(userId)
+            ]);
+
+            return {
+                jira: jira || undefined,
+                confluence: confluence || undefined,
+                gitlab: gitlab || undefined,
+                github: github || undefined,
+                general: this.getGeneralConfig()
+            };
+        } catch (error) {
+            console.error('Failed to retrieve secure configuration:', error);
+            return {
+                general: this.getGeneralConfig()
+            };
+        }
     }
 
     /**
@@ -562,9 +675,6 @@ export class SettingsManager {
         migrateFromLegacy: boolean = false
     ): Promise<ValidationResult> {
         try {
-            // Check permissions
-            await AccessControlManager.enforcePermission('jira', 'admin', undefined, userId);
-            
             // Validate configuration with security checks
             const validationResult = await SecureConfigValidator.validateConfiguration('jira', config);
             
@@ -589,7 +699,7 @@ export class SettingsManager {
             }
             
             // Store in secure storage  
-            await SecureCredentialManager.storeCredentials('jira', config, userId);
+            await SecureCredentialManager.storeCredentials('jira', config);
             
             // Clear legacy configuration if migrating
             if (migrateFromLegacy) {
@@ -681,6 +791,81 @@ export class SettingsManager {
     }
 
     /**
+     * Set secure Confluence configuration with validation and audit logging
+     */
+    static async setSecureConfluenceConfig(
+        config: ConfluenceConfig, 
+        userId?: string
+    ): Promise<ValidationResult> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('confluence', 'write', undefined, userId);
+            
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator.validateConfiguration('confluence', config);
+            
+            if (!validationResult.isValid) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'confluence',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: RiskLevel.HIGH,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: { 
+                            phase: 'validation_failed',
+                            riskLevel: validationResult.riskAssessment?.overallRisk
+                        }
+                    }
+                });
+                
+                return validationResult;
+            }
+            
+            // Store in secure storage  
+            await SecureCredentialManager.storeCredentials('confluence', config);
+            
+            // Log successful configuration
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'confluence',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: validationResult.riskAssessment?.overallRisk || RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    hasWarnings: validationResult.securityWarnings?.length > 0,
+                    riskLevel: validationResult.riskAssessment?.overallRisk,
+                    metadata: { 
+                        secureStorage: true,
+                        configurationUpdated: true
+                    }
+                }
+            });
+            
+            return validationResult;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.SYSTEM_ERROR,
+                service: 'confluence',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    error: error instanceof Error ? error.message : String(error),
+                    userId: userId || 'default',
+                    metadata: { phase: 'config_storage' }
+                }
+            });
+            
+            throw error;
+        }
+    }
+
+    /**
      * Set GitLab configuration
      */
     static async setGitLabConfig(config: Partial<GitLabConfig>, global: boolean = false): Promise<void> {
@@ -696,6 +881,81 @@ export class SettingsManager {
     }
 
     /**
+     * Set secure GitLab configuration with validation and audit logging
+     */
+    static async setSecureGitLabConfig(
+        config: GitLabConfig, 
+        userId?: string
+    ): Promise<ValidationResult> {
+        try {
+            // Check access permissions
+            await AccessControlManager.enforcePermission('gitlab', 'write', undefined, userId);
+            
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator.validateConfiguration('gitlab', config);
+            
+            if (!validationResult.isValid) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'gitlab',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: RiskLevel.HIGH,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: { 
+                            phase: 'validation_failed',
+                            riskLevel: validationResult.riskAssessment?.overallRisk
+                        }
+                    }
+                });
+                
+                return validationResult;
+            }
+            
+            // Store in secure storage  
+            await SecureCredentialManager.storeCredentials('gitlab', config);
+            
+            // Log successful configuration
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'gitlab',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: validationResult.riskAssessment?.overallRisk || RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    hasWarnings: validationResult.securityWarnings?.length > 0,
+                    riskLevel: validationResult.riskAssessment?.overallRisk,
+                    metadata: { 
+                        secureStorage: true,
+                        configurationUpdated: true
+                    }
+                }
+            });
+            
+            return validationResult;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.SYSTEM_ERROR,
+                service: 'gitlab',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    error: error instanceof Error ? error.message : String(error),
+                    userId: userId || 'default',
+                    metadata: { phase: 'config_storage' }
+                }
+            });
+            
+            throw error;
+        }
+    }
+
+    /**
      * Set GitHub configuration
      */
     static async setGitHubConfig(config: Partial<GitHubConfig>, global: boolean = false): Promise<void> {
@@ -707,6 +967,80 @@ export class SettingsManager {
         }
         if (config.token !== undefined) {
             await vsConfig.update('github.token', config.token, configTarget);
+        }
+    }
+
+    /**
+     * Set secure GitHub configuration with validation and audit logging
+     */
+    static async setSecureGitHubConfig(
+        config: GitHubConfig, 
+        userId?: string
+    ): Promise<ValidationResult> {
+        try {
+            // GitHub config save without permission check (not stored securely)
+            
+            // Validate configuration with security checks
+            const validationResult = await SecureConfigValidator.validateConfiguration('github', config);
+            
+            if (!validationResult.isValid) {
+                await AuditLogger.logEvent({
+                    eventType: AuditEventType.CONFIG_UPDATE,
+                    service: 'github',
+                    action: 'set_secure_config',
+                    result: 'failure',
+                    riskLevel: RiskLevel.HIGH,
+                    details: {
+                        userId: userId || 'default',
+                        errors: validationResult.errors.map(e => e.message),
+                        metadata: { 
+                            phase: 'validation_failed',
+                            riskLevel: validationResult.riskAssessment?.overallRisk
+                        }
+                    }
+                });
+                
+                return validationResult;
+            }
+            
+            // Store in secure storage  
+            await SecureCredentialManager.storeCredentials('github', config);
+            
+            // Log successful configuration
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.CONFIG_UPDATE,
+                service: 'github',
+                action: 'set_secure_config',
+                result: 'success',
+                riskLevel: validationResult.riskAssessment?.overallRisk || RiskLevel.LOW,
+                details: {
+                    userId: userId || 'default',
+                    hasWarnings: validationResult.securityWarnings?.length > 0,
+                    riskLevel: validationResult.riskAssessment?.overallRisk,
+                    metadata: { 
+                        secureStorage: true,
+                        configurationUpdated: true
+                    }
+                }
+            });
+            
+            return validationResult;
+            
+        } catch (error) {
+            await AuditLogger.logEvent({
+                eventType: AuditEventType.SYSTEM_ERROR,
+                service: 'github',
+                action: 'set_secure_config',
+                result: 'failure',
+                riskLevel: RiskLevel.HIGH,
+                details: {
+                    error: error instanceof Error ? error.message : String(error),
+                    userId: userId || 'default',
+                    metadata: { phase: 'config_storage' }
+                }
+            });
+            
+            throw error;
         }
     }
 
@@ -787,7 +1121,7 @@ export class SettingsManager {
             }
             
             // Store in secure storage  
-            await SecureCredentialManager.storeCredentials('postgresql', config, userId);
+            await SecureCredentialManager.storeCredentials('postgresql', config);
             
             // Clear legacy configuration if migrating
             const legacyConfig = this.getPostgreSQLConfig();
@@ -855,7 +1189,7 @@ export class SettingsManager {
             await AccessControlManager.enforcePermission('postgresql', 'read', undefined, userId);
             
             // Try to get from secure storage first
-            const secureConfig = await SecureCredentialManager.retrieveCredentials('postgresql', userId);
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('postgresql');
             
             if (secureConfig) {
                 // Log secure credential access
@@ -872,7 +1206,7 @@ export class SettingsManager {
                     }
                 });
                 
-                return secureConfig;
+                return secureConfig as PostgreSQLConfig;
             }
             
             // Fallback to legacy configuration (for migration)
@@ -996,7 +1330,7 @@ export class SettingsManager {
             }
             
             // Store in secure storage  
-            await SecureCredentialManager.storeCredentials('redis', config, userId);
+            await SecureCredentialManager.storeCredentials('redis', config);
             
             // Clear legacy configuration if migrating
             const legacyConfig = this.getRedisConfig();
@@ -1063,7 +1397,7 @@ export class SettingsManager {
             await AccessControlManager.enforcePermission('redis', 'read', undefined, userId);
             
             // Try to get from secure storage first
-            const secureConfig = await SecureCredentialManager.retrieveCredentials('redis', userId);
+            const secureConfig = await SecureCredentialManager.retrieveCredentials('redis');
             
             if (secureConfig) {
                 // Log secure credential access
@@ -1080,7 +1414,7 @@ export class SettingsManager {
                     }
                 });
                 
-                return secureConfig;
+                return secureConfig as RedisConfig;
             }
             
             // Fallback to legacy configuration (for migration)
@@ -1192,15 +1526,18 @@ export class SettingsManager {
     }
 
     /**
-     * Validate configuration completeness
+     * Validate secure configuration completeness
      */
-    static validateConfig(): ValidationResult {
+    static async validateSecureConfig(userId?: string): Promise<ValidationResult> {
         const errors: ValidationError[] = [];
         
-        const jiraConfig = this.getJiraConfig();
-        const confluenceConfig = this.getConfluenceConfig();
-        const gitlabConfig = this.getGitLabConfig();
-        const githubConfig = this.getGitHubConfig();
+        try {
+            const [jiraConfig, confluenceConfig, gitlabConfig, githubConfig] = await Promise.all([
+                this.getSecureJiraConfig(userId),
+                this.getSecureConfluenceConfig(userId),
+                this.getSecureGitLabConfig(userId),
+                this.getSecureGitHubConfig(userId)
+            ]);
 
         // Check if at least one service is configured
         if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
@@ -1308,38 +1645,65 @@ export class SettingsManager {
             }
         }
 
-        return {
-            isValid: errors.length === 0,
-            errors
-        };
-    }
-
-    /**
-     * Check if configuration is complete enough to use the extension
-     */
-    static isConfigurationReady(): boolean {
-        const jiraConfig = this.getJiraConfig();
-        const confluenceConfig = this.getConfluenceConfig();
-        const gitlabConfig = this.getGitLabConfig();
-        const githubConfig = this.getGitHubConfig();
-        return !!(jiraConfig || confluenceConfig || gitlabConfig || githubConfig);
-    }
-
-    /**
-     * Get missing configuration items
-     */
-    static getMissingConfig(): string[] {
-        const missing: string[] = [];
-        const jiraConfig = this.getJiraConfig();
-        const confluenceConfig = this.getConfluenceConfig();
-        const gitlabConfig = this.getGitLabConfig();
-        const githubConfig = this.getGitHubConfig();
-
-        if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
-            missing.push('All service configurations (Jira, Confluence, GitLab, and GitHub) are missing');
+            return {
+                isValid: errors.length === 0,
+                errors
+            };
+        } catch (error) {
+            console.error('Failed to validate secure configuration:', error);
+            return {
+                isValid: false,
+                errors: [{
+                    field: 'system',
+                    message: 'Failed to validate secure configuration',
+                    code: 'VALIDATION_ERROR',
+                    severity: 'error'
+                }]
+            };
         }
+    }
 
-        return missing;
+    /**
+     * Check if secure configuration is complete enough to use the extension
+     */
+    static async isSecureConfigurationReady(userId?: string): Promise<boolean> {
+        try {
+            const [jiraConfig, confluenceConfig, gitlabConfig, githubConfig] = await Promise.all([
+                this.getSecureJiraConfig(userId),
+                this.getSecureConfluenceConfig(userId),
+                this.getSecureGitLabConfig(userId),
+                this.getSecureGitHubConfig(userId)
+            ]);
+            return !!(jiraConfig || confluenceConfig || gitlabConfig || githubConfig);
+        } catch (error) {
+            console.error('Failed to check secure configuration readiness:', error);
+            return false;
+        }
+    }
+
+    /**
+     * Get missing secure configuration items
+     */
+    static async getMissingSecureConfig(userId?: string): Promise<string[]> {
+        const missing: string[] = [];
+        
+        try {
+            const [jiraConfig, confluenceConfig, gitlabConfig, githubConfig] = await Promise.all([
+                this.getSecureJiraConfig(userId),
+                this.getSecureConfluenceConfig(userId),
+                this.getSecureGitLabConfig(userId),
+                this.getSecureGitHubConfig(userId)
+            ]);
+
+            if (!jiraConfig && !confluenceConfig && !gitlabConfig && !githubConfig) {
+                missing.push('All service configurations (Jira, Confluence, GitLab, and GitHub) are missing');
+            }
+
+            return missing;
+        } catch (error) {
+            console.error('Failed to check missing secure configuration:', error);
+            return ['Failed to check configuration'];
+        }
     }
 
     /**

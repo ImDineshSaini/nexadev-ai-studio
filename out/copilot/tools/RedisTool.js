@@ -36,7 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.RedisTool = void 0;
 const vscode = __importStar(require("vscode"));
 const ToolHelpers_1 = require("../utils/ToolHelpers");
-const SettingsManager_1 = require("../../settings/SettingsManager");
+const SimpleSettingsManager_1 = require("../../settings/SimpleSettingsManager");
 const RedisService_1 = require("../../services/redis/RedisService");
 const ChatTokenDetector_1 = require("../../security/ChatTokenDetector");
 class RedisTool {
@@ -46,9 +46,15 @@ class RedisTool {
     tags = ['cache', 'redis', 'key-value', 'memory'];
     redisService;
     async initialize() {
-        const config = SettingsManager_1.SettingsManager.getRedisConfig();
-        if (config) {
-            this.redisService = new RedisService_1.RedisService(config);
+        try {
+            // Try secure storage first, fallback to legacy
+            const config = await SimpleSettingsManager_1.SimpleSettingsManager.getRedisConfig();
+            if (config) {
+                this.redisService = new RedisService_1.RedisService(config);
+            }
+        }
+        catch (error) {
+            console.error('Failed to load Redis configuration:', error);
         }
     }
     dispose() {
@@ -189,7 +195,7 @@ class RedisTool {
                     new vscode.LanguageModelTextPart(securityWarning)
                 ]);
             }
-            const config = SettingsManager_1.SettingsManager.getRedisConfig();
+            const config = await SimpleSettingsManager_1.SimpleSettingsManager.getRedisConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
                     new vscode.LanguageModelTextPart('⚠️ Redis is not configured. Please configure your connection in settings.')

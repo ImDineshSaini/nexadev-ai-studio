@@ -41,7 +41,7 @@ export class RedisService {
 
         this.client = createClient(clientConfig);
 
-        this.client.on('error', (err) => {
+        this.client.on('error', (err: Error) => {
             console.error('Redis client error:', err);
         });
     }

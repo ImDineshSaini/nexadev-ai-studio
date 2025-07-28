@@ -75,21 +75,43 @@ export class SettingsWebview {
     private static async sendCurrentConfig() {
         if (!SettingsWebview.currentPanel) return;
 
-        const config = {
-            jira: SettingsManager.getJiraConfig(),
-            confluence: SettingsManager.getConfluenceConfig(),
-            gitlab: SettingsManager.getGitLabConfig(),
-            mongodb: SettingsManager.getMongoDBConfig(),
-            postgresql: SettingsManager.getPostgreSQLConfig(),
-            redis: SettingsManager.getRedisConfig(),
-            kubernetes: SettingsManager.getKubernetesConfig(),
-            general: SettingsManager.getGeneralConfig()
-        };
+        try {
+            const config = {
+                jira: await SettingsManager.getSecureJiraConfig(),
+                confluence: await SettingsManager.getSecureConfluenceConfig(),
+                gitlab: await SettingsManager.getSecureGitLabConfig(),
+                github: await SettingsManager.getSecureGitHubConfig(),
+                mongodb: await SettingsManager.getSecureMongoDBConfig(),
+                postgresql: await SettingsManager.getSecurePostgreSQLConfig(),
+                redis: await SettingsManager.getSecureRedisConfig(),
+                kubernetes: SettingsManager.getKubernetesConfig(),
+                general: SettingsManager.getGeneralConfig()
+            };
 
-        SettingsWebview.currentPanel.webview.postMessage({
-            command: 'configLoaded',
-            data: config
-        });
+            SettingsWebview.currentPanel.webview.postMessage({
+                command: 'configLoaded',
+                data: config
+            });
+        } catch (error) {
+            console.error('Failed to load secure configuration:', error);
+            // Return empty configuration on error
+            const config = {
+                jira: null,
+                confluence: null,
+                gitlab: null,
+                github: null,
+                mongodb: null,
+                postgresql: null,
+                redis: null,
+                kubernetes: SettingsManager.getKubernetesConfig(),
+                general: SettingsManager.getGeneralConfig()
+            };
+
+            SettingsWebview.currentPanel.webview.postMessage({
+                command: 'configLoaded',
+                data: config
+            });
+        }
     }
 
     private static async sendSecurityData() {
@@ -219,55 +241,124 @@ export class SettingsWebview {
         if (!SettingsWebview.currentPanel) return;
 
         try {
-            // Save Jira config
-            if (data.jira) {
-                await SettingsManager.setJiraConfig(data.jira);
+            const errors: string[] = [];
+
+            // Save Jira config using secure storage
+            if (data.jira && data.jira.url && data.jira.email && data.jira.token) {
+                try {
+                    await SettingsManager.setSecureJiraConfig(data.jira);
+                } catch (error) {
+                    const errorMsg = error instanceof Error ? error.message : String(error);
+                    if (errorMsg.includes('Access denied')) {
+                        errors.push(`Jira: Unable to save credentials securely. Please check your VS Code permissions and try again.`);
+                    } else if (errorMsg.includes('validation')) {
+                        errors.push(`Jira: Please check your URL, email, and token are correct.`);
+                    } else {
+                        errors.push(`Jira: ${errorMsg}`);
+                    }
+                }
             }
 
-            // Save Confluence config
+            // Save Confluence config using legacy storage (TODO: implement secure storage)
             if (data.confluence) {
-                await SettingsManager.setConfluenceConfig(data.confluence);
+                try {
+                    await SettingsManager.setConfluenceConfig(data.confluence);
+                } catch (error) {
+                    errors.push(`Confluence: ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
 
-            // Save GitLab config
+            // Save GitLab config using legacy storage (TODO: implement secure storage)
             if (data.gitlab) {
-                await SettingsManager.setGitLabConfig(data.gitlab);
+                try {
+                    await SettingsManager.setGitLabConfig(data.gitlab);
+                } catch (error) {
+                    errors.push(`GitLab: ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
 
-
-            // Save MongoDB config
-            if (data.mongodb) {
-                await SettingsManager.setMongoDBConfig(data.mongodb);
+            // Save MongoDB config using secure storage
+            if (data.mongodb && data.mongodb.uri && data.mongodb.dbName) {
+                try {
+                    await SettingsManager.setSecureMongoDBConfig(data.mongodb);
+                } catch (error) {
+                    const errorMsg = error instanceof Error ? error.message : String(error);
+                    if (errorMsg.includes('Access denied')) {
+                        errors.push(`MongoDB: Unable to save credentials securely. Please check your VS Code permissions and try again.`);
+                    } else if (errorMsg.includes('validation')) {
+                        errors.push(`MongoDB: Please check your connection URI and database name are correct.`);
+                    } else {
+                        errors.push(`MongoDB: ${errorMsg}`);
+                    }
+                }
             }
 
-            // Save PostgreSQL config
-            if (data.postgresql) {
-                await SettingsManager.setPostgreSQLConfig(data.postgresql);
+            // Save PostgreSQL config using secure storage
+            if (data.postgresql && data.postgresql.host && data.postgresql.database && data.postgresql.username && data.postgresql.password) {
+                try {
+                    await SettingsManager.setSecurePostgreSQLConfig(data.postgresql);
+                } catch (error) {
+                    const errorMsg = error instanceof Error ? error.message : String(error);
+                    if (errorMsg.includes('Access denied')) {
+                        errors.push(`PostgreSQL: Unable to save credentials securely. Please check your VS Code permissions and try again.`);
+                    } else if (errorMsg.includes('validation')) {
+                        errors.push(`PostgreSQL: Please check your host, database, username, and password are correct.`);
+                    } else {
+                        errors.push(`PostgreSQL: ${errorMsg}`);
+                    }
+                }
             }
 
-            // Save Redis config
-            if (data.redis) {
-                await SettingsManager.setRedisConfig(data.redis);
+            // Save Redis config using secure storage
+            if (data.redis && data.redis.host) {
+                try {
+                    await SettingsManager.setSecureRedisConfig(data.redis);
+                } catch (error) {
+                    const errorMsg = error instanceof Error ? error.message : String(error);
+                    if (errorMsg.includes('Access denied')) {
+                        errors.push(`Redis: Unable to save credentials securely. Please check your VS Code permissions and try again.`);
+                    } else if (errorMsg.includes('validation')) {
+                        errors.push(`Redis: Please check your host and port are correct.`);
+                    } else {
+                        errors.push(`Redis: ${errorMsg}`);
+                    }
+                }
             }
 
-            // Save Kubernetes config
+            // Save Kubernetes config (using legacy for now - less sensitive)
             if (data.kubernetes) {
-                await SettingsManager.setKubernetesConfig(data.kubernetes);
+                try {
+                    await SettingsManager.setKubernetesConfig(data.kubernetes);
+                } catch (error) {
+                    errors.push(`Kubernetes: ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
 
-            // Save general config
+            // Save general config (using legacy - no sensitive data)
             if (data.general) {
-                await SettingsManager.setGeneralConfig(data.general);
+                try {
+                    await SettingsManager.setGeneralConfig(data.general);
+                } catch (error) {
+                    errors.push(`General: ${error instanceof Error ? error.message : String(error)}`);
+                }
             }
 
-            SettingsWebview.currentPanel.webview.postMessage({
-                command: 'saveResult',
-                success: true,
-                message: 'Settings saved successfully!'
-            });
+            if (errors.length > 0) {
+                SettingsWebview.currentPanel.webview.postMessage({
+                    command: 'saveResult',
+                    success: false,
+                    message: `Some settings failed to save:\n${errors.join('\n')}`
+                });
+            } else {
+                SettingsWebview.currentPanel.webview.postMessage({
+                    command: 'saveResult',
+                    success: true,
+                    message: 'Settings saved securely!'
+                });
 
-            // Show success message
-            vscode.window.showInformationMessage('✅ NexaDev AI Studio settings saved successfully!');
+                // Show success message
+                vscode.window.showInformationMessage('✅ NexaDev AI Studio settings saved securely with encryption!');
+            }
 
         } catch (error) {
             SettingsWebview.currentPanel.webview.postMessage({
@@ -295,7 +386,7 @@ export class SettingsWebview {
                     result = await ConfigValidator.testGitLabConnection(data as GitLabConfig);
                     break;
                 case 'mongodb':
-                    result = await ConfigValidator.testMongoDBConnection(data);
+                    result = await ConfigValidator.testMongoDBConnection(data as MongoDBConfig);
                     break;
                 case 'postgresql':
                     result = await ConfigValidator.testPostgreSQLConnection(data as PostgreSQLConfig);

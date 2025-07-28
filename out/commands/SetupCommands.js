@@ -48,16 +48,12 @@ class SetupCommands {
         this.extensionContext = context;
         // Register primary setup command (opens unified settings panel)
         const setupCommand = vscode.commands.registerCommand('nexadev-ai-studio.setup', () => this.openSettingsPanel(context));
-        // Register setup wizard command (for step-by-step setup)
-        const wizardCommand = vscode.commands.registerCommand('nexadev-ai-studio.setup.wizard', () => this.setupWizard(context));
         // Register test connections command
         const testCommand = vscode.commands.registerCommand('nexadev-ai-studio.test.connections', () => this.testConnections());
         // Register open settings command (VS Code settings)
         const settingsCommand = vscode.commands.registerCommand('nexadev-ai-studio.open.settings', () => this.openSettings());
-        // Register settings panel command (unified UI)
-        const settingsPanelCommand = vscode.commands.registerCommand('nexadev-ai-studio.settings.panel', () => this.openSettingsPanel(context));
         // Add to context subscriptions
-        context.subscriptions.push(setupCommand, wizardCommand, testCommand, settingsCommand, settingsPanelCommand);
+        context.subscriptions.push(setupCommand, testCommand, settingsCommand);
     }
     /**
      * Run setup wizard for all services
@@ -106,9 +102,9 @@ class SetupCommands {
      */
     static async testConnections() {
         try {
-            const validation = SettingsManager_1.SettingsManager.validateConfig();
+            const validation = await SettingsManager_1.SettingsManager.validateSecureConfig();
             if (!validation.isValid) {
-                vscode.window.showWarningMessage('Configuration validation failed', { detail: validation.errors.join('\n') }, 'Configure Now').then(selection => {
+                vscode.window.showWarningMessage('Configuration validation failed', { detail: validation.errors.map(e => e.message).join('\n') }, 'Configure Now').then(selection => {
                     if (selection === 'Configure Now') {
                         this.setupWizard();
                     }
@@ -167,11 +163,17 @@ class SetupCommands {
      * Check if initial setup is needed and prompt user
      */
     static async checkInitialSetup() {
-        if (!SettingsManager_1.SettingsManager.isConfigurationReady()) {
-            const selection = await vscode.window.showInformationMessage('Welcome to NexaDev AI Studio! Let\'s get you set up.', 'Setup Now', 'Later');
-            if (selection === 'Setup Now') {
-                await this.setupWizard(this.extensionContext);
+        try {
+            const isReady = await SettingsManager_1.SettingsManager.isSecureConfigurationReady();
+            if (!isReady) {
+                const selection = await vscode.window.showInformationMessage('Welcome to NexaDev AI Studio! Let\'s get you set up.', 'Setup Now', 'Later');
+                if (selection === 'Setup Now') {
+                    this.openSettingsPanel(this.extensionContext);
+                }
             }
+        }
+        catch (error) {
+            console.error('Failed to check initial setup:', error);
         }
     }
 }

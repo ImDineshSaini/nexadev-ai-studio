@@ -35,7 +35,7 @@ NexaDev AI Studio provides comprehensive integration with your development ecosy
 | Service | Command | Capabilities |
 |---------|---------|--------------|
 | **MongoDB** | `#mongodb` | Document queries, collection management, database operations |
-| **PostgreSQL** | `#postgresql` | SQL queries, table operations, database schema exploration |
+| **PostgreSQL** | `#pg` | SQL queries, table operations, database schema exploration |
 | **Redis** | `#redis` | Cache management, key-value operations, performance monitoring |
 
 ### Infrastructure & Operations
@@ -107,11 +107,11 @@ NexaDev AI Studio provides comprehensive integration with your development ecosy
 
 #### PostgreSQL Database Operations
 ```
-#postgresql show all tables in public schema
-#postgresql describe table users
-#postgresql select active users from last 30 days
-#postgresql show database connections and performance
-#postgresql explain query performance for complex joins
+#pg show all tables in public schema
+#pg describe table users
+#pg select active users from last 30 days
+#pg show database connections and performance
+#pg explain query performance for complex joins
 ```
 
 #### Redis Cache Management

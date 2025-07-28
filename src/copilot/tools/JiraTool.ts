@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { CopilotTool, ToolMetadata, ValidationResult, CopilotToolResult } from '../types/ToolTypes';
 import { ToolHelpers } from '../utils/ToolHelpers';
-import { SettingsManager } from '../../settings/SettingsManager';
+import { SimpleSettingsManager } from '../../settings/SimpleSettingsManager';
 import { JiraService } from '../../services/jira/JiraService';
 import { JiraIssue, JiraContent } from '../../services/jira/JiraTypes';
 import { ChatTokenDetector } from '../../security/ChatTokenDetector';
@@ -20,7 +20,7 @@ export class JiraTool implements CopilotTool<JiraToolInput> {
     private jiraService?: JiraService;
 
     async initialize(): Promise<void> {
-        const config = SettingsManager.getJiraConfig();
+        const config = await SimpleSettingsManager.getJiraConfig();
         if (config) {
             this.jiraService = new JiraService(config);
         }
@@ -144,10 +144,10 @@ export class JiraTool implements CopilotTool<JiraToolInput> {
             }
             
             // Check configuration
-            const config = SettingsManager.getJiraConfig();
+            const config = await SimpleSettingsManager.getJiraConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
-                    new vscode.LanguageModelTextPart('⚠️ Jira is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI Studio" to set up your connection.')
+                    new vscode.LanguageModelTextPart('⚠️ Jira is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI" to set up your connection.')
                 ]);
             }
 

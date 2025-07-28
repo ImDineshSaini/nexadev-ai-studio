@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { CopilotTool, ToolMetadata, ValidationResult } from '../types/ToolTypes';
 import { ToolHelpers } from '../utils/ToolHelpers';
-import { SettingsManager } from '../../settings/SettingsManager';
+import { SimpleSettingsManager } from '../../settings/SimpleSettingsManager';
 import { GitHubService } from '../../services/github/GitHubService';
 import { GitHubRepository, GitHubIssue, GitHubPullRequest } from '../../services/github/GitHubTypes';
 import { ChatTokenDetector } from '../../security/ChatTokenDetector';
@@ -23,7 +23,7 @@ export class GitHubTool implements CopilotTool<GitHubToolInput> {
     private githubService?: GitHubService;
 
     async initialize(): Promise<void> {
-        const config = SettingsManager.getGitHubConfig();
+        const config = await SimpleSettingsManager.getGitHubConfig();
         if (config) {
             this.githubService = new GitHubService(config);
         }
@@ -160,10 +160,10 @@ export class GitHubTool implements CopilotTool<GitHubToolInput> {
             }
             
             // Check configuration
-            const config = SettingsManager.getGitHubConfig();
+            const config = await SimpleSettingsManager.getGitHubConfig();
             if (!config) {
                 return new vscode.LanguageModelToolResult([
-                    new vscode.LanguageModelTextPart('⚠️ GitHub is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI Studio" to set up your connection.')
+                    new vscode.LanguageModelTextPart('⚠️ GitHub is not configured. Please run "NexaDev AI Studio: Configure NexaDev AI" to set up your connection.')
                 ]);
             }
 

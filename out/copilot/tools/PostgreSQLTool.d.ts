@@ -8,7 +8,7 @@ interface PostgreSQLToolInput {
     schema?: string;
 }
 export declare class PostgreSQLTool implements CopilotTool<PostgreSQLToolInput> {
-    readonly id = "postgresql";
+    readonly id = "pg";
     readonly displayName = "PostgreSQL";
     readonly description = "Execute queries, explore tables, and interact with PostgreSQL databases";
     readonly tags: string[];

@@ -27,6 +27,9 @@ export interface UserPermissions {
         jira: ServicePermissions & ResourcePermissions;
         confluence: ServicePermissions & ResourcePermissions;
         gitlab: ServicePermissions & ResourcePermissions;
+        redis: ServicePermissions & ResourcePermissions;
+        postgresql: ServicePermissions & ResourcePermissions;
+        mongodb: ServicePermissions & ResourcePermissions;
     };
     features: {
         crossPlatformQueries: boolean;
@@ -66,7 +69,7 @@ export class AccessControlManager {
         services: {
             jira: {
                 read: true,
-                write: false,
+                write: true,
                 admin: false,
                 search: true,
                 export: false,
@@ -74,7 +77,7 @@ export class AccessControlManager {
             },
             confluence: {
                 read: true,
-                write: false,
+                write: true,
                 admin: false,
                 search: true,
                 export: false,
@@ -82,11 +85,35 @@ export class AccessControlManager {
             },
             gitlab: {
                 read: true,
-                write: false,
+                write: true,
                 admin: false,
                 search: true,
                 export: false,
                 maxResults: 50
+            },
+            redis: {
+                read: true,
+                write: true,
+                admin: false,
+                search: true,
+                export: false,
+                maxResults: 100
+            },
+            postgresql: {
+                read: true,
+                write: true,
+                admin: false,
+                search: true,
+                export: false,
+                maxResults: 100
+            },
+            mongodb: {
+                read: true,
+                write: true,
+                admin: false,
+                search: true,
+                export: false,
+                maxResults: 100
             }
         },
         features: {
@@ -324,6 +351,9 @@ export class AccessControlManager {
     static async getUserPermissions(userId?: string): Promise<UserPermissions> {
         const currentUserId = userId || await this.getCurrentUserId();
         
+        // Clear cache to force fresh permissions (temporary debug)
+        this._permissionCache.clear();
+        
         // Check cache first
         const cached = this._permissionCache.get(currentUserId);
         if (cached && Date.now() < cached.expires) {
@@ -348,6 +378,7 @@ export class AccessControlManager {
                     }
                 };
                 
+                console.log(`[Debug] Creating new permissions for user ${currentUserId}:`, permissions.services);
                 await this.saveUserPermissions(permissions);
             }
             
@@ -369,7 +400,10 @@ export class AccessControlManager {
                 services: {
                     jira: { ...this.DEFAULT_PERMISSIONS.services.jira, write: false, admin: false },
                     confluence: { ...this.DEFAULT_PERMISSIONS.services.confluence, write: false, admin: false },
-                    gitlab: { ...this.DEFAULT_PERMISSIONS.services.gitlab, write: false, admin: false }
+                    gitlab: { ...this.DEFAULT_PERMISSIONS.services.gitlab, write: false, admin: false },
+                    redis: { ...this.DEFAULT_PERMISSIONS.services.redis, write: false, admin: false },
+                    postgresql: { ...this.DEFAULT_PERMISSIONS.services.postgresql, write: false, admin: false },
+                    mongodb: { ...this.DEFAULT_PERMISSIONS.services.mongodb, write: false, admin: false }
                 },
                 features: {
                     ...this.DEFAULT_PERMISSIONS.features,
@@ -444,10 +478,16 @@ export class AccessControlManager {
             return false;
         }
         
-        const servicePermissions = permissions.services[service as keyof typeof permissions.services];
+        console.log(`[Debug] Evaluating permission for service: ${service}, operation: ${operation}`);
+        console.log(`[Debug] Available services:`, Object.keys(permissions.services));
+        
+        const servicePermissions = (permissions.services as any)[service];
         if (!servicePermissions) {
+            console.log(`[Debug] No permissions found for service: ${service}`);
             return false;
         }
+        
+        console.log(`[Debug] Service permissions for ${service}:`, servicePermissions);
         
         // Check basic operation permissions
         switch (operation) {
@@ -492,15 +532,25 @@ export class AccessControlManager {
             };
         }
         
-        // Ensure all required fields exist
-        return {
+        console.log(`[Debug] Migrating permissions. Stored services:`, Object.keys(stored.services || {}));
+        console.log(`[Debug] Default services:`, Object.keys(this.DEFAULT_PERMISSIONS.services));
+        
+        // Ensure all required fields exist and merge with defaults
+        const migratedPermissions = {
             ...this.DEFAULT_PERMISSIONS,
             ...stored,
+            services: {
+                ...this.DEFAULT_PERMISSIONS.services,
+                ...stored.services
+            },
             metadata: {
                 ...this.DEFAULT_PERMISSIONS.metadata,
                 ...stored.metadata
             }
         };
+        
+        console.log(`[Debug] Migrated services:`, Object.keys(migratedPermissions.services));
+        return migratedPermissions;
     }
     
     /**
@@ -557,6 +607,30 @@ export class AccessControlManager {
                     search: true,
                     export: false,
                     maxResults: 25
+                },
+                redis: {
+                    read: true,
+                    write: false,
+                    admin: false,
+                    search: true,
+                    export: false,
+                    maxResults: 50
+                },
+                postgresql: {
+                    read: true,
+                    write: false,
+                    admin: false,
+                    search: true,
+                    export: false,
+                    maxResults: 50
+                },
+                mongodb: {
+                    read: true,
+                    write: false,
+                    admin: false,
+                    search: true,
+                    export: false,
+                    maxResults: 50
                 }
             },
             features: {

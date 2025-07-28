@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { SetupCommands } from './commands/SetupCommands';
 import { SettingsManager } from './settings/SettingsManager';
+import { SimpleSettingsManager } from './settings/SimpleSettingsManager';
 import { ToolRegistry, JiraTool, ConfluenceTool, GitLabTool, GitHubTool, MongoDBTool, PostgreSQLTool, RedisTool, KubernetesTool, KubeTool } from './copilot';
 import { AuditLogger, AuditEventType } from './security/AuditLogger';
 import { SecurityHealthMonitor } from './security/SecurityHealthMonitor';
@@ -14,6 +15,45 @@ let toolRegistry: ToolRegistry;
  */
 export async function activate(context: vscode.ExtensionContext) {
     console.log('NexaDev AI Studio is now active - providing AI-powered developer intelligence!');
+
+    // Initialize settings manager and security framework first
+    await SettingsManager.initialize(context);
+    
+    // Initialize simple settings manager for credential storage
+    SimpleSettingsManager.initialize(context.secrets);
+    
+    // Check what credentials are available on startup
+    setTimeout(async () => {
+        await SimpleSettingsManager.startupCheck();
+    }, 500);
+    
+    // Register test command for credential debugging
+    const testCredentialsCommand = vscode.commands.registerCommand('nexadev-ai-studio.testCredentials', async () => {
+        try {
+            console.log('[Extension] Testing credential storage...');
+            
+            // Test storing a sample credential
+            await SimpleSettingsManager.storeCredentials('test', {
+                url: 'https://test.example.com',
+                token: 'test-token-' + Date.now()
+            });
+            
+            // Test retrieving it
+            const retrieved = await SimpleSettingsManager.retrieveCredentials('test');
+            
+            console.log('[Extension] Test credential stored and retrieved:', !!retrieved);
+            
+            // Show debug info
+            await SimpleSettingsManager.debugShowAll();
+            
+            vscode.window.showInformationMessage('Credential test completed. Check output console for details.');
+        } catch (error) {
+            console.error('[Extension] Credential test failed:', error);
+            vscode.window.showErrorMessage('Credential test failed: ' + (error instanceof Error ? error.message : 'Unknown error'));
+        }
+    });
+    
+    context.subscriptions.push(testCredentialsCommand);
 
     // Initialize tool registry
     toolRegistry = new ToolRegistry(context);
@@ -53,16 +93,20 @@ export async function activate(context: vscode.ExtensionContext) {
     });
 
     // Show activation message if configuration is ready
-    if (SettingsManager.isConfigurationReady()) {
-        vscode.window.showInformationMessage(
-            '🚀 NexaDev AI Studio is ready! Try @jira, @confluence, @gitlab, @github, @mongodb, @postgresql, @redis, @kubernetes, or @kube in Copilot Chat.',
-            'Open Copilot Chat'
-        ).then(selection => {
-            if (selection === 'Open Copilot Chat') {
-                vscode.commands.executeCommand('workbench.panel.chat.view.copilot.focus');
-            }
-        });
-    }
+    SettingsManager.isSecureConfigurationReady().then(isReady => {
+        if (isReady) {
+            vscode.window.showInformationMessage(
+                '🚀 NexaDev AI Studio is ready! Try #jira, #confluence, #gitlab, #github, #mongodb, #pg, #redis, #kubernetes, or #kube in Copilot Chat.',
+                'Open Copilot Chat'
+            ).then(selection => {
+                if (selection === 'Open Copilot Chat') {
+                    vscode.commands.executeCommand('workbench.panel.chat.view.copilot.focus');
+                }
+            });
+        }
+    }).catch(error => {
+        console.error('Failed to check configuration readiness:', error);
+    });
 }
 
 async function registerCopilotTools(): Promise<void> {
